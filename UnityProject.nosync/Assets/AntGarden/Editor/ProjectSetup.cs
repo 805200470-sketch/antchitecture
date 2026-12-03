@@ -1,5 +1,6 @@
 using System.IO;
 using UnityEditor;
+using UnityEditor.Build;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -41,10 +42,36 @@ namespace AntGarden.EditorTools
             PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.StandaloneWindows64, false);
             PlayerSettings.SetGraphicsAPIs(BuildTarget.StandaloneWindows64, new[] { GraphicsDeviceType.Direct3D11, GraphicsDeviceType.Vulkan });
 
+            // the app icon: the square one is Unity's default, which Android and the Quest use; BuildScript gives the
+            // Mac and Windows players their own plates
+            Texture2D square = Icon("icon_square");
+            if (square != null) PlayerSettings.SetIcons(NamedBuildTarget.Unknown, new[] { square }, IconKind.Any);
+
             EnsureScene();
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
             AssetDatabase.SaveAssets();
             Debug.Log("[AntGarden] Project setup done.");
+        }
+
+        /// <summary>
+        /// One of the app icons in Art/Icon (Tools/icon/make_icon.py, 12-03: the six worlds round an ant), imported
+        /// uncompressed and without mipmaps so the icons Unity makes from it stay sharp; null if it is missing.
+        /// </summary>
+        public static Texture2D Icon(string name)
+        {
+            string path = "Assets/AntGarden/Art/Icon/" + name + ".png";
+            if (AssetImporter.GetAtPath(path) is TextureImporter ti &&
+                (ti.textureCompression != TextureImporterCompression.Uncompressed || ti.mipmapEnabled ||
+                 ti.npotScale != TextureImporterNPOTScale.None || !ti.alphaIsTransparency || ti.maxTextureSize < 1024))
+            {
+                ti.textureCompression = TextureImporterCompression.Uncompressed;
+                ti.mipmapEnabled = false;
+                ti.npotScale = TextureImporterNPOTScale.None;
+                ti.alphaIsTransparency = true;
+                ti.maxTextureSize = 1024;
+                ti.SaveAndReimport();
+            }
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
         }
 
         static void EnsureScene()

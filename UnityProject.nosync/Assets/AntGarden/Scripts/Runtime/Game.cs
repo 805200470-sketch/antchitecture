@@ -144,6 +144,13 @@ namespace AntGarden
             // reopen in whatever mode the last session ended in)
             if (Arg("-screen-fullscreen") != "1" && Screen.fullScreenMode != FullScreenMode.Windowed && !windowChecked)
                 Screen.SetResolution(cfg.display.windowWidth, cfg.display.windowHeight, FullScreenMode.Windowed);
+            // full screen asked for without a size (the Windows exhibition launcher, 12-03): the display's own resolution,
+            // not the 1280x720 window size stretched over it
+            else if (Arg("-screen-fullscreen") == "1" && Arg("-screen-width") == null && !windowChecked)
+            {
+                Resolution r = Screen.currentResolution;
+                Screen.SetResolution(r.width, r.height, FullScreenMode.FullScreenWindow);
+            }
             windowChecked = true;
             // with no -world: the blue fungal forest (v15) in the honeycomb of the particle nests (GameConfig.startWorld, 11-03);
             // the old archipelago only with -world archipelago (or its whole selection, GameConfig.defaultWorld)

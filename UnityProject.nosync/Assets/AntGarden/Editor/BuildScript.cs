@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using UnityEditor;
+using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
 using UnityEngine;
 
@@ -23,6 +24,15 @@ namespace AntGarden.EditorTools
         static void Build(BuildTarget target, string folder, string exe)
         {
             ProjectSetup.Run();
+            // the icon on its plate: the macOS grid's for the Mac, a fuller one for Windows (legible at 16 px)
+            Texture2D icon = ProjectSetup.Icon(target == BuildTarget.StandaloneOSX ? "icon_mac" : "icon_windows");
+            if (icon != null)
+            {
+                int n = PlayerSettings.GetIconSizes(NamedBuildTarget.Standalone, IconKind.Any).Length;
+                var icons = new Texture2D[n];
+                for (int i = 0; i < n; i++) icons[i] = icon;
+                PlayerSettings.SetIcons(NamedBuildTarget.Standalone, icons, IconKind.Any);
+            }
             string dir = Path.Combine(BuildsRoot, folder);
             Directory.CreateDirectory(dir);
             var options = new BuildPlayerOptions
