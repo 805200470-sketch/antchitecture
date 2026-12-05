@@ -4,8 +4,8 @@
 
 | 内容 | 说明 |
 |---|---|
-| `AntGarden_Windows/`、`AntGarden_Windows.zip` | Windows 版：解压后双击 `AntGarden.exe`；第一次打开如果弹出"Windows 已保护你的电脑"，点"更多信息 → 仍要运行" |
-| `AntGarden_Mac/AntGarden.app` | Mac 版，开发测试用 |
+| `antchitecture_Windows/`、`antchitecture_Windows.zip` | Windows 版：解压后双击 `antchitecture.exe`；第一次打开如果弹出"Windows 已保护你的电脑"，点"更多信息 → 仍要运行" |
+| `antchitecture_Mac/antchitecture.app` | Mac 版，开发测试用 |
 | `演示视频_高画质/` | 投屏用的高画质演示视频 |
 
 **下载**：Windows 和 Mac 的压缩包都放在仓库的 [Releases](https://github.com/805200470-sketch/antchitecture/releases) 页面，怎么打开见 [`07_Outputs/`](../07_Outputs/)。

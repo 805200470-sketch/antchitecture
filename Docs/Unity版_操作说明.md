@@ -2,12 +2,39 @@
 
 ## 在 Windows 电脑上演示
 
-1. 把整个 `05_Builds.nosync/AntGarden_Windows` 文件夹拷到 U 盘或 T9，再复制到 Windows 电脑上。
-2. 双击 `AntGarden.exe`。那台电脑不需要安装 Unity。游戏默认在 1280×720 的窗口里打开，按 `F` 切换全屏。
+1. 把整个 `05_Builds.nosync/antchitecture_Windows` 文件夹拷到 U 盘或 T9，再复制到 Windows 电脑上。
+2. 双击 `antchitecture.exe`。那台电脑不需要安装 Unity。游戏默认在 1280×720 的窗口里打开，按 `F` 切换全屏。
 3. 如果出现"Windows 已保护你的电脑"：点"更多信息" → "仍要运行"。程序没有签名，所以会有这个提示。
 4. 退出：`Alt + F4`（Mac 上是 `Cmd + Q`）。
 
-Mac 版在 `05_Builds.nosync/AntGarden_Mac/AntGarden.app`，用来在这台电脑上测试。
+Mac 版在 `05_Builds.nosync/antchitecture_Mac/antchitecture.app`，用来在这台电脑上测试。
+
+## 六个蚁穴连成蜂巢（2026-11-03 起，默认）
+
+- **打开就进蓝色真菌林**（v15）。六个蚁穴按色轮围成一圈：0° 古蚁圣殿在上，顺时针是 30° 暖琥珀蚁穴、60° 蜜罐粮仓、90° 切叶蚁菌圃、120° 苔藓森林、180° 蓝色真菌林，再回到 0°。
+- **出口通两边的邻居**：
+  - 引路光指向的那个出口，通顺时针的下一个蚁穴；
+  - 另一个出口通前一个；
+  - 多出来的出口通方向更近的那个邻居，没有死路。
+  - 每个出口有一道光门，写着通往哪里。从哪个蚁穴来，到了新蚁穴就站在回去的那道门旁边。换蚁穴要加载约 10 秒，进度条下面写着「前往 ××」。
+- **地图**（`M`，手柄 `Y`）：左边是六个六边形围成的环，你所在的那格标着「你在这里」，点哪格就去哪个蚁穴（手柄用左摇杆移光标，按 `A`）；右边是当前蚁穴自己的地图，点任意位置传送过去。
+- **开局教程**：一步一步教，做到一步就打勾换下一步：
+  1. 推左摇杆，往前爬；
+  2. 推右摇杆，看看四周；
+  3. 按下右摇杆，用蚂蚁的眼睛看；再按一次，回到它身后（2026-12-05 加，键盘是 `V`）；
+  4. 边爬边按住 RT，爬得更快；
+  5. 停下来，按 B 伸出触角；
+  6. 按 Y 打开地图；
+  7. 按 B 关上地图；
+  8. 按 X 切换中文 / English；
+  9. 跟着光走，它通向下一个蚁穴。
+  - 用键盘时，提示里写的是键盘上的键。
+  - 一局只教一次，换蚁穴不会再教。
+  - 按住 `☰` 一秒跳过（键盘按住 `H`）。
+  - 游戏参数 `-tutorial 0` 关掉教程，`-tutorial 1` 强制打开（拍图和检查模式下默认关）。
+- **一键换语言**：键盘 `L`、手柄 `X`。教程、目标、蚂蚁说的话、卡片、地图、帮助都会马上换。
+- **以前的蚁穴群岛**（15 格拼在一起的旧世界）用游戏参数 `-world archipelago` 打开，见后面「世界结构：蜂巢」一节。
+- 检查工具 `-honeycombcheck <文件夹>`：按光门绕一整圈，再走一次回头门，再用地图把六个蚁穴各去一次。
 
 ## 操作
 
@@ -16,14 +43,16 @@ Mac 版在 `05_Builds.nosync/AntGarden_Mac/AntGarden.app`，用来在这台电�
 | `W` `A` `S` `D` / 方向键 | 爬行，方向以镜头为准（0.75 个身长/秒，和 NPC 走路差不多快；转弯是一段弧线，不会原地猛扭）。可以往两侧土坡上爬，快到坡顶时有一道看不见的墙挡住 |
 | 按住 `Shift` | 快爬（只比爬行快一点：1.25 个身长/秒） |
 | 鼠标左键拖动 | 转动镜头（松手后镜头留在你放的地方，1.4 秒后才在你往前跑时慢慢回到身后） |
-| 鼠标滚轮 | 拉近 / 拉远 |
+| 鼠标滚轮 | 拉近 / 拉远（第一人称时不拉） |
+| `V` | 第一人称 / 第三人称（2026-12-05）：第一人称从蚂蚁的眼睛往外看，看不到自己和脚下的圆环；换蚁穴后保持；启动参数 `-eyes` 一开始就是第一人称 |
 | `空格` | 停下时伸出触角点一点；触角碰到发光植物，它会亮起来 |
 | `E` | 靠近蚂蚁时和它碰触角；在发光圆环旁边时查看故事物件位；在**传送光门**前穿过去，到另一个蚁穴；在出口旁边时前往下一个蚁穴 |
-| `M` | 打开地图：点地图上任意位置就传送过去；下面一排按钮可以去洞室、物件位、光门、出口，最下面一排切换世界（第一个"蚁穴群岛"是默认世界） |
+| `M` | 打开地图：左边六个六边形，点哪格去哪个蚁穴；右边点任意位置就传送过去；下面一排按钮可以去洞室、物件位、出口（在旧的蚁穴群岛里，最下面一排切换世界） |
 | `Tab` | 切换画质：低 → 中 → 高，切换后世界会重新生成 |
 | `F` | 窗口 / 全屏切换 |
 | `L` | 界面语言：中文 / English（会记住你的选择） |
-| `H` | 隐藏 / 显示左上角的说明 |
+| `H` | 隐藏 / 显示左上角的说明；教程进行时按住一秒跳过教程 |
+| `C` | 收起 / 打开左上角的操作面板（2026-11-04；面板右上角的 × 用鼠标点也能收起）。用 `-controls` 启动时面板一开始就在；教程走完或跳过后它自己收起，收起后原处会提示几秒怎么打开。收起还是打开，换蚁穴后照旧 |
 | `Esc` | 关闭地图或物件位面板（不会退出游戏） |
 
 ## Xbox 手柄（2026-10-13）
@@ -34,12 +63,15 @@ Mac 版在 `05_Builds.nosync/AntGarden_Mac/AntGarden.app`，用来在这台电�
 |---|---|
 | 左摇杆（或十字键） | 爬行，方向以镜头为准；推得轻就走得慢 |
 | 右摇杆 | 转镜头：左右绕着蚂蚁转，上下抬低视角 |
+| 按下右摇杆 | 第一人称 / 第三人称（2026-12-05，等于 `V`） |
 | RT（右扳机，或按下左摇杆） | 按住快爬 |
 | A | 交互，等于键盘的 `E`：碰触角、和遗物说话、过传送光门 |
 | B | 停下时伸出触角，等于 `空格`；打开地图或物件位面板时是返回/关闭 |
-| Y | 打开 / 关闭地图。地图里用左摇杆移动光标，按 A 传送过去，按 B 关闭 |
+| Y | 打开 / 关闭地图。地图里用左摇杆移动光标，按 A 去那个蚁穴或传送过去，按 B 关闭 |
+| X | 切换中文 / English（2026-11-03 起，和头显版一样） |
 | LB / RB | 镜头拉远 / 拉近 |
-| ☰（菜单键） | 显示 / 隐藏说明 |
+| ☰（菜单键） | 显示 / 隐藏说明；教程进行时按住一秒跳过教程 |
+| ⧉（视图键，☰ 左边那个） | 收起 / 打开左上角的操作面板，等于键盘的 `C`；完整说明开着时，一起收起（2026-11-04） |
 
 - 用手柄时，屏幕下方的提示会自动从"按 E"变成"按 A"。
 - 碰触角、和遗物说话、碰亮发光植物、传送时，手柄会轻震一下。不想要的话，在 `game_config.json` 里写 `"padRumble": false`。
@@ -85,6 +117,7 @@ Mac 版在 `05_Builds.nosync/AntGarden_Mac/AntGarden.app`，用来在这台电�
 - 在峡谷里，镜头碰到岩壁会贴着岩壁滑，保持原来的距离；只有蚂蚁真的被挡住时才拉近，拉近后停 0.35 秒再慢慢退回去，不会忽近忽远。
 - 隧道里镜头贴着平滑的顶走，不跟着顶上的起伏上下跳。
 - 快爬时视野只放宽一点（5°）。
+- 粒子蚁穴里（2026-11-03，`CameraRig.TickSteady`）：植物和物件不让镜头拉近，也不推着它绕开；镜头站进植物里时，镜头周围的点淡掉（`ParticleSolid.shader` 的 `_LensClear`）。地面起伏时镜头平滑地抬高（最多 2.5），抬不过去才拉近。右摇杆转动有约 0.1 秒缓冲；转完松手镜头停在原处，蚂蚁走起来才慢慢贴回墙边。`-camsteady 0` 换回原来的镜头做对比。
 
 参数在 `GameConfig.cs` 的 `camera`：`recenterRate`（回到身后的快慢）、`followDelay`（拖完镜头多久才开始回）、`slideRate`、`followSmooth`、`zoomHold`、`zoomOutRate`。
 
@@ -144,7 +177,7 @@ Mac 版在 `05_Builds.nosync/AntGarden_Mac/AntGarden.app`，用来在这台电�
 - 游戏参数 `-sfxdump <文件夹>` 会把所有音效导出成 WAV。
 - 整段背景音乐还没做。
 
-## 世界结构：蜂巢（默认，2026-10-13 起）
+## 世界结构：蜂巢（2026-10-13 到 11-02 的默认世界，现在用 `-world archipelago` 打开）
 
 - **所有蚁穴拼成一整块蜂巢**：15 个六边形边贴边，没有空隙，也没有虚线传送门。
   - 中间是蓝色三穴（001、002、003）。
@@ -241,7 +274,7 @@ Mac 版在 `05_Builds.nosync/AntGarden_Mac/AntGarden.app`，用来在这台电�
 重新生成（改了素材或场景以后）：
 
 ```bash
-open -n -W ~/Desktop/AntGarden/05_Builds.nosync/AntGarden_Mac/AntGarden.app --args -quality high -lang en -photos ~/Desktop/AntGarden/Docs/PPT截图 -screen-width 1600 -screen-height 900 -screen-fullscreen 0
+open -n -W ~/Desktop/AntGarden/05_Builds.nosync/antchitecture_Mac/antchitecture.app --args -quality high -lang en -photos ~/Desktop/AntGarden/Docs/PPT截图 -screen-width 1600 -screen-height 900 -screen-fullscreen 0
 ```
 
 只要界面截图就加 `-photoset ui`，只要 4K 画面就加 `-photoset stills`。镜头写在 `Scripts/Runtime/PhotoMode.cs`。
@@ -271,8 +304,9 @@ python3 ~/Desktop/AntGarden/Tools/make_ground_textures.py
 
 - 走近遗物，屏幕上会提示"按 E 或用触角碰碰它"。碰一下，它会发光、响一声铃，在屏幕下方说一句话；再碰一下，接着说下一句。每种遗物有 2 到 4 句。
 - 约 1/5 的 NPC 蚂蚁"带着话"：按 E 碰触角（或停下来按空格），它会说一句，下次再碰会换一句；其余的蚂蚁只碰触角，不说话。
+- **六个粒子蚁穴里（2026-11-04 起）**，蚂蚁说的是这个蚁穴自己的话：每个蚁穴 6、7 句，安静、短，最后一句说光通向哪里（顺时针的下一个蚁穴）。一个蚁穴里大约一半的蚂蚁会说话（6 只里 3 只）；一只最多说两句，之后只碰触角；刚说完马上再碰，那句话留在屏幕上不换。同一个蚁穴的话按洗过的顺序轮着说，全部说完才会重复，也不会连着两次同一句。说话的蚂蚁叫「一只蚂蚁 / An ant」，不再显示模型编号。台词在 `Resources/AntGarden/Text/npc_lines.json`（只改这个文件就行），给你过目的表在 `Docs/文本/NPC台词_草稿.md`；检查工具 `-wordscheck <文件夹>`。
 - 约 7% 的发光植物是"记忆植物"：平时连闪两下、再停一会儿。触角碰亮它时，会显示一段访客留下的话。现在是 8 条预设的故事，等确定了"怎么留故事"再接上真正的留言。
-- 所有台词写在 `Scripts/Runtime/Voices.cs`，中英各一份。铃声是程序生成的，每个说话的对象音高不同。
+- 遗物、记忆植物和旧世界蚂蚁的台词写在 `Scripts/Runtime/Voices.cs`，中英各一份。铃声是程序生成的，每个说话的对象音高不同。
 
 ## 蚁群的路线（NPC 怎么走）
 
@@ -351,7 +385,7 @@ python3 ~/Desktop/AntGarden/Tools/make_poster.py <游戏截图.jpg> ~/Desktop/An
 重新录制（比如改了素材以后）：游戏自己按脚本演示一遍，把每一帧存下来，再用 Blender 合成 MP4，不需要另外装软件。
 
 ```bash
-open -n -W ~/Desktop/AntGarden/05_Builds.nosync/AntGarden_Mac/AntGarden.app --args -quality high -lang en -demo /tmp/antgarden_frames -screen-width 1600 -screen-height 900 -screen-fullscreen 0
+open -n -W ~/Desktop/AntGarden/05_Builds.nosync/antchitecture_Mac/antchitecture.app --args -quality high -lang en -demo /tmp/antgarden_frames -screen-width 1600 -screen-height 900 -screen-fullscreen 0
 ```
 
 ```bash
@@ -370,7 +404,7 @@ open -n -W ~/Desktop/AntGarden/05_Builds.nosync/AntGarden_Mac/AntGarden.app --ar
 2. 打开 `Assets/AntGarden/Scenes/Main.unity`，点播放。世界是运行时生成的，所以编辑状态下场景是空的。
 3. 菜单 `AntGarden`：
    - `Build Assets`：放入新模型后，重新生成材质、预制体和素材清单。
-   - `Build/Windows (x64)`：打包 Windows 版到 `05_Builds.nosync/AntGarden_Windows`。
+   - `Build/Windows (x64)`：打包 Windows 版到 `05_Builds.nosync/antchitecture_Windows`。
    - `Build/macOS`：打包 Mac 版。
 
 ## 加入新的 Tripo 植物
@@ -406,7 +440,8 @@ open -n -W ~/Desktop/AntGarden/05_Builds.nosync/AntGarden_Mac/AntGarden.app --ar
 | 游戏参数 `-animcheck <文件夹> -species Ant_001,Ant_002` | 五种蚂蚁轮流当主角录动画检查，开头两段是"原始动画按原速播放"，用来和游戏里对比；`-proclegs 0` 关掉程序腿 |
 | 游戏参数 `-npccheck <文件夹>` | NPC 走法检查：统计 400 只蚂蚁 40 秒里的打转和掉头次数，写成 `npc_report.json`，再拍最热闹的洞室；加 `-colony 0` 可以测旧的走法 |
 | 游戏参数 `-lookcheck <文件夹>` | 近景检查：每个蚁穴的地面、每种植物（`-plants a,b` 只拍这几种）、触角碰亮发光植物的前后 |
-| 游戏参数 `-camcheck <文件夹>` | 镜头检查：程序用键盘玩一遍每个区域，量镜头的晃动、拉近、转动和蚂蚁在画面里的跳动，写成 `cam_report.json`；加 `-camstyle classic` 测旧镜头 |
+| 游戏参数 `-camcheck <文件夹>` | 镜头检查：程序用键盘玩一遍每个区域，量镜头的晃动、拉近、转动和蚂蚁在画面里的跳动，写成 `cam_report.json`；加 `-camstyle classic` 测旧镜头。粒子蚁穴里再沿光走一遍（按键、快爬、摇杆、边走边转右摇杆），每帧写进 `cam_frames.csv`，并量镜头在空间里的晃动、蚂蚁被地面挡住、镜头进到植物里或地下；加 `-camsteady 0` 测粒子蚁穴原来的镜头 |
+| 游戏参数 `-stuttercheck <文件夹>` | 帧时间检查：粒子蚁穴里沿光走 30 秒，记每帧耗时和细点上传，写成 `stutter_report.txt`；加 `-handover` 在路上停三处，同一画面拍四种（照常、植物全用粗点、地面和墙全用远处的画法、身边不提亮），`-stutterclip 5` 存前 5 秒的画面。`-shellold`、`-handoverold`、`-calmold` 分别换回旧的细点上传、旧的植物交接，关掉 11-04 的远处变静和地毯外沿 |
 | 游戏参数 `-sceneshots <文件夹>` | 场景截图：每个区域拍游玩视角、蚂蚁眼睛高度的第一视角、整片鸟瞰和地图（遗迹里对着每种遗物拍） |
 | `ants/` | 蚂蚁从 Blender 导出到 Unity 的脚本（`export_unity.py`）；源文件在 `03_Models/Ants_Source.nosync/`。`ants/web_glb/` 是给网页原型导出 GLB 的 |
 | `core_tests/` | 地形算法测试：C# 版和网页原型（`06_Prototypes/Ant_Garden_Web_Demo/src`）的结果逐位比对 |
