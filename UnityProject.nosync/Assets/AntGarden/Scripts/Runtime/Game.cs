@@ -389,7 +389,9 @@ namespace AntGarden
             Debug.Log($"[AntGarden] terrain {Time.realtimeSinceStartup - t0:F2}s");
 
             // 3 · story slots, ruin scenes (their ground is kept free), plants, gates
-            PlaceSlots(root);
+            // (no empty story slots any more, the user 12-05: "去掉没有真实上传但是有光圈的story slot，只保留有真实物品的":
+            // only the visitors' things keep a ring, Uploads; -emptyslots brings the old placeholders back)
+            if (Arg("-emptyslots") != null) PlaceSlots(root);
             ruins.Clear();
             foreach (Region r in world.regions)
             {
