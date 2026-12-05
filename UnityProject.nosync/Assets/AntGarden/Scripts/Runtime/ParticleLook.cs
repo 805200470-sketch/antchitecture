@@ -582,7 +582,9 @@ namespace AntGarden
         /// than its carpet already). x, y: near the ant; z, w: far off. -calmold: as before, for checks.
         /// </summary>
         static Vector4 Calm(string id) => id == "cyan" ? Vector4.one : id == "green" ? new Vector4(0.82f, 0.8f, 0.82f * FarSat, 0.8f * FarGain)
-            : id == "yellow" ? new Vector4(0.92f, 0.95f, 0.92f * FarSat, 0.95f * FarGain) : new Vector4(1f, 1f, FarSat, FarGain);
+            : id == "yellow" ? new Vector4(0.92f, 0.95f, 0.92f * FarSat, 0.95f * FarGain)
+            : id == "red" ? new Vector4(0.55f, 1f, 0.55f * FarSat, FarGain)   // (the kiln, 11-14: its lit cliffs' own red most of its loud pixels, k22b; 0.75 in k22c, its cliffs still most of them in the ant's eye)
+            : new Vector4(1f, 1f, FarSat, FarGain);
         const float FarSat = 0.8f, FarGain = 0.85f;
         /// <summary>(11-04) Toward its edge the carpet takes the look of the floor it gives way to (its texture's own colour at
         /// the carpet's light, its patches evened out, not darkening as it dissolves): from x units from the ant to each splat's
@@ -930,7 +932,15 @@ namespace AntGarden
                     Vector4 bulb = glassBulbs[pi.plant];
                     Vector3 mid = bulb, up = Vector3.up;
                     Shape(slot, ref mid, ref up);
-                    glassLamps.Add((slot.m.MultiplyPoint3x4(mid), bulb.w * pi.t.lossyScale.y * slot.sxz, slot.glow));
+                    // (11-14, added for the moss forest's accent: a theme's own colour for these lamps, NestTheme.lampTint,
+                    // as bright as the plant's glow; only where a theme sets it, alpha 0 otherwise: the plant's glow as before)
+                    Color lampCol = slot.glow;
+                    if (NestTheme.Current != null && NestTheme.Current.lampTint.a > 0f)
+                    {
+                        Color lt = NestTheme.Current.lampTint.linear;
+                        lampCol = lt * (Lum(slot.glow) / Mathf.Max(1e-4f, Lum(lt)));
+                    }
+                    glassLamps.Add((slot.m.MultiplyPoint3x4(mid), bulb.w * pi.t.lossyScale.y * slot.sxz, lampCol));
                 }
                 if (!pi.far) solidSlots.Add(slot);
                 // a light in the middle of a plant whose middle glows (a puffball's hub), seen through its rays and balls

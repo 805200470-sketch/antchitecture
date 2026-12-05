@@ -16,10 +16,10 @@ namespace AntGarden.EditorTools
         static string BuildsRoot => Path.GetFullPath(Path.Combine(Application.dataPath, "../../05_Builds.nosync"));
 
         [MenuItem("AntGarden/Build/Windows (x64)")]
-        public static void BuildWindows() => Build(BuildTarget.StandaloneWindows64, "AntGarden_Windows", "AntGarden.exe");
+        public static void BuildWindows() => Build(BuildTarget.StandaloneWindows64, "antchitecture_Windows", "antchitecture.exe");
 
         [MenuItem("AntGarden/Build/macOS")]
-        public static void BuildMac() => Build(BuildTarget.StandaloneOSX, "AntGarden_Mac", "AntGarden.app");
+        public static void BuildMac() => Build(BuildTarget.StandaloneOSX, "antchitecture_Mac", "antchitecture.app");
 
         static void Build(BuildTarget target, string folder, string exe)
         {

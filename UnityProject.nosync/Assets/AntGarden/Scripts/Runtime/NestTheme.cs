@@ -44,6 +44,10 @@ namespace AntGarden
         // light: the guiding threads and beams, their pools, the floor's glowing grains, the glass bulbs' light, the
         // player's ring, the specks on the floor
         public Color threadCore, threadHalo, beacon, grainGlow, lampCore, ring, trail;
+        // (11-14, added for the moss forest's accent; acts only where a theme sets it) its glass-bulbed plants' lamps in
+        // this colour, each as bright as its plant's glow would have made it (ParticleLook, GlassLamps); alpha 0, unset:
+        // their plant's glow, as before
+        public Color lampTint;
 
         // the solid splats' lighting (moon, fill, the thin rim, glints), dew, the vines' dark and their leaves
         public Color moon, fill, rim, glint, dew, vineDark, vineLeaf;
@@ -111,6 +115,8 @@ namespace AntGarden
         // with the blue forest's: the vines beside the ant went neon)
         public float nearLift = 0.9f, walkGain = 1f;
         public float touchGain = 1f;            // and how strongly an antenna's touch lights a plant, of the usual (GlowPlants.Flares; 1: as everywhere)
+        public Color archColour;                // its gates' arches' points in this colour (sRGB; alpha 0: threadHalo's, as everywhere): the kiln's, its loudest thing in view (11-14)
+        public float flareWhite;                // and how much warm white a touch adds with the plant's own colour, of its light (ParticleSolid _FlareWhite; 0: none, as everywhere): a red world's touch is red light, which the tone mapping holds near lightness 0.75 however strong (the kiln, 11-13)
         public float rigidGain = 1f, rigidTint; // the props' and relics' own colours: how bright, how far toward body[0]
         public System.Collections.Generic.Dictionary<string, float> kindRigidTint;   // a relic kind's own rigidTint (null or not listed: rigidTint): the kiln's standing dead trunks, a model made for the blue forest, toward its palette (ParticleLook)
         public bool kindsSpareFar;              // kindSat, kindGain and kindRigidTint leave the giants beyond the walls as they are (the kiln's trunks, of their kind, darkened in its canyon, its far giants black, k19b-k19d)
@@ -129,6 +135,7 @@ namespace AntGarden
         public Vector2 ownBand;                  // the plants' own colours kept within this hue band (centre, half-width; 0: any)
         public Vector2 tintBand;                 // and their tints from its palette (as ownBand; 0: any)
         public bool ownBandKeepsSat;             // its plants' own colours turned into ownBand as vivid as they were (false: half as vivid)
+        public bool coverInBand = true;          // (11-13, hub) the floor's moss cushions and lichen crusts folded into ownBand as its plants are (NestThingsGrowth.InBand); false: their old fixed greens. No band (the blue forest): as they were
         public bool buildingsGlowInParts;       // the props (and own clay buildings) light only in their glowing parts, not whole
         public Color relicGlow;                 // its relics' glow colour, linear (ParticleLook; clear: white, a little toward glowDeep)
         public Color relicCore;                 // and their embers' hottest middles, where the texture is lightest (a: how far; clear: none)
@@ -370,7 +377,13 @@ namespace AntGarden
         // (the eighteenth: its floor down to L 0.38 but the whole too dark, 0.088, and one gold from walls to plants, its family
         // 12°: brighter again with its floor and walls lifted no more, its plants' tints wandering further and more accents;
         // its lights a little honey)
-        public static readonly NestPalette.Recipe HoneyRecipe = new NestPalette.Recipe { spread = 1.15f, spreadSide = 1f, exposure = 1.85f, highChroma = 0.85f, hueNudge = 12f, groundLift = 0f, groundGain = -0.5f, baseChroma = 0.25f, jitter = 2f, midChroma = 1.05f, accentShare = 2.8f, accentChroma = 1.3f, skyGain = 0.5f };   // (11-04, the second trial's blind colour review, 9 % of it loud, its family 9°: its family wider (0.8 to 0.95, and 1.15 after the fourth's 8°), its base and middle a quarter calmer (0.32 to 0.25, 1.35 to 1.05); its lights whiter (highChroma 1.1 to 0.85: its beams pale gold over its gold walls, the fourth)   // (11-04, the user: "黄色这个场景也是可以稍微压暗一些，如果光束看不出来的话", "如果光束不够显眼，压低场景的亮度，根据v15蓝色的效果为基准": 2.2 to 2.0, then 1.85, its stills 0.113 -> 0.095 at 2.0 and its beams still lost against its glittering walls, 0.088 at 1.9 with its walls calmer, 0.079 at 1.75, its glowing things kept at their light, NestTheme.LightComp, so its beams read; -recipe exposure=2.2, as it was)   // (11-03, the user: "整体亮度可以稍微往下降一点点": exposure 2.35 to 2.2)   // (10-30: its floor's points at -0.4 with its new floor's own colours at 0.7, the 51st, 0.098 and 4.3 % over the line: -0.5)   // (the 40th: its plants grey sage, its family 10°: its middle more vivid; its floor still dark and dull, its stills 0.076: its floor's points and carpet a little less dark, the 41st's -0.4 trial 0.089)   // (the 21st: its sky a khaki haze, L 0.23, one with its walls: darker; its base less vivid)   // (10-29, the user: "有点过亮，稍微暗一点点，纯度稍微高一点点": a little darker, its floor's and walls' textures purer, no more exposure for light: its own lights take the exposure back off)   // (the 36th: all else passing, its family 9°: its plants' tints wandering further, its middle a fifth more vivid, more accents)   // (the 34th: still one gold, 9°: its family shorter, 0.7, so its plants reach olive and straw, not mint; more accents; its floor's texture darker, a little more light)   // (the 31st: one gold all over, its family 9°, its lights near white: more accents, its lights a little honey; its family wider, 1.3, and its plants' tints wandering further turned its plants teal and mint, its palette's family running on past olive)   // (the 24th: its base still a little gold, C 0.029: a fifth less; the 25th, its far trees and pale stones darker, 0.079: a quarter stop brighter, its floor held; the 26th, still 0.083, its sky black: its sky a dark warm brown)   // (gain 0.4: its floor 5 % bright and dyed)
+        // (11-13, the hub for the user, the granary and the garden toward the blue forest: "环境丰富度，环境亮度和素材交互亮度，本身
+        // 发光都参考蓝色版本…注意颜色，颜色不要混乱…黄绿和绿色的颜色要有一点区分". Granary and Garden, at their ends, say what; here their
+        // nights darker. -honey1113 0, -leaf1113 0: each as it was)
+        static readonly bool Honey1113 = Game.Arg("-honey1113") != "0", Leaf1113 = Game.Arg("-leaf1113") != "0";
+        // (11-13: its stills 0.084 to v15's 0.053: 1.85 to 1.4, its floor's points a little darker, -0.5 to -0.6; round one, its floor
+        // darker too (Granary), 0.046 at 1.3 and 0.052 at 1.45)
+        public static readonly NestPalette.Recipe HoneyRecipe = new NestPalette.Recipe { spread = 1.15f, spreadSide = 1f, exposure = Honey1113 ? 1.4f : 1.85f, highChroma = 0.85f, hueNudge = 12f, groundLift = 0f, groundGain = Honey1113 ? -0.6f : -0.5f, baseChroma = 0.25f, jitter = 2f, midChroma = 1.05f, accentShare = 2.8f, accentChroma = 1.3f, skyGain = 0.5f };   // (11-04, the second trial's blind colour review, 9 % of it loud, its family 9°: its family wider (0.8 to 0.95, and 1.15 after the fourth's 8°), its base and middle a quarter calmer (0.32 to 0.25, 1.35 to 1.05); its lights whiter (highChroma 1.1 to 0.85: its beams pale gold over its gold walls, the fourth)   // (11-04, the user: "黄色这个场景也是可以稍微压暗一些，如果光束看不出来的话", "如果光束不够显眼，压低场景的亮度，根据v15蓝色的效果为基准": 2.2 to 2.0, then 1.85, its stills 0.113 -> 0.095 at 2.0 and its beams still lost against its glittering walls, 0.088 at 1.9 with its walls calmer, 0.079 at 1.75, its glowing things kept at their light, NestTheme.LightComp, so its beams read; -recipe exposure=2.2, as it was)   // (11-03, the user: "整体亮度可以稍微往下降一点点": exposure 2.35 to 2.2)   // (10-30: its floor's points at -0.4 with its new floor's own colours at 0.7, the 51st, 0.098 and 4.3 % over the line: -0.5)   // (the 40th: its plants grey sage, its family 10°: its middle more vivid; its floor still dark and dull, its stills 0.076: its floor's points and carpet a little less dark, the 41st's -0.4 trial 0.089)   // (the 21st: its sky a khaki haze, L 0.23, one with its walls: darker; its base less vivid)   // (10-29, the user: "有点过亮，稍微暗一点点，纯度稍微高一点点": a little darker, its floor's and walls' textures purer, no more exposure for light: its own lights take the exposure back off)   // (the 36th: all else passing, its family 9°: its plants' tints wandering further, its middle a fifth more vivid, more accents)   // (the 34th: still one gold, 9°: its family shorter, 0.7, so its plants reach olive and straw, not mint; more accents; its floor's texture darker, a little more light)   // (the 31st: one gold all over, its family 9°, its lights near white: more accents, its lights a little honey; its family wider, 1.3, and its plants' tints wandering further turned its plants teal and mint, its palette's family running on past olive)   // (the 24th: its base still a little gold, C 0.029: a fifth less; the 25th, its far trees and pale stones darker, 0.079: a quarter stop brighter, its floor held; the 26th, still 0.083, its sky black: its sky a dark warm brown)   // (gain 0.4: its floor 5 % bright and dyed)
         // (the garden at 0.65 stops, its brightness 0.11, still read too dark: "绿色这个还是太暗了")
         // (at 1.2 stops with its ground gain 0.7 its floor glowed, 17 % of it bright and dyed)
         // (its hue 15° toward leaf green, the user's pick of four tried: at 113° it read olive and murky, "太暗沉")
@@ -392,7 +405,9 @@ namespace AntGarden
         // (the forty-third: its floor the user's pick A4, dark humus with patches of cut leaves: the whole 0.127, its hue
         // 116°, its colour calmer (M 8.1): a fifth of a stop brighter, 4° more toward leaf green, its middle as vivid
         // as the palette's)
-        public static readonly NestPalette.Recipe LeafRecipe = new NestPalette.Recipe { spread = 1.4f, spreadSide = 1f, exposure = 1.6f, groundLift = 0.07f, groundGain = 0f, baseChroma = 0.35f, midChroma = 1.15f, highChroma = 0.4f, skyGain = 0.85f, hueNudge = 26f, accentShare = 2f };   // (spread 0.95 to 1.1, then 1.4, midChroma 1 to 1.15, accents twice: 11-04, its family 15° then 11°, grey, the second and fourth trials' blind colour reviews)   // (11-04, the user: "如果光束不够显眼，压低场景的亮度，根据v15蓝色的效果为基准": 1.95 to 1.8, then 1.6 (its stills 0.134, four times v15's, its beams lost against its bright olive slopes; 0.093 at 1.65, 0.082 at 1.5), its glowing things kept at their light; -recipe exposure=1.95, as it was)   // (its floor at gain 0.45: 7 % bright and dyed)
+        // (11-13: its stills 0.096 to v15's 0.053: 1.6 to 0.8, -recipe exposure=0.9 alone 0.056; its palette's hue 12° back toward
+        // yellow, 26 to 14, away from the moss forest's green (its stills' hue is its ground textures', Garden: groundHue))
+        public static readonly NestPalette.Recipe LeafRecipe = new NestPalette.Recipe { spread = 1.4f, spreadSide = 1f, exposure = Leaf1113 ? 0.8f : 1.6f, groundLift = 0.07f, groundGain = 0f, baseChroma = Leaf1113 ? 0.5f : 0.35f, midChroma = Leaf1113 ? 1.55f : 1.15f, highChroma = 0.4f, skyGain = 0.85f, hueNudge = Leaf1113 ? 14f : 26f, accentShare = 2f };   // (spread 0.95 to 1.1, then 1.4, midChroma 1 to 1.15, accents twice: 11-04, its family 15° then 11°, grey, the second and fourth trials' blind colour reviews)   // (11-04, the user: "如果光束不够显眼，压低场景的亮度，根据v15蓝色的效果为基准": 1.95 to 1.8, then 1.6 (its stills 0.134, four times v15's, its beams lost against its bright olive slopes; 0.093 at 1.65, 0.082 at 1.5), its glowing things kept at their light; -recipe exposure=1.95, as it was)   // (its floor at gain 0.45: 7 % bright and dyed)
         /// <summary>The recipe a segment is made with (its own where it has one; v15's spread round cyan, two thirds of
         /// it elsewhere).</summary>
         public static NestPalette.Recipe RecipeFor(int segment) => segment == 0 ? KilnRecipe : segment == 1 ? AmberRecipe : segment == 2 ? HoneyRecipe : segment == 3 ? LeafRecipe : segment == 4 ? MossRecipe
@@ -414,16 +429,50 @@ namespace AntGarden
             0.5f, "none", 0.22f, 0.6f, wayThing: "HoneyDrip", heart: "honeypots");   // (more of its honey: at 0.3 its ferns and puffballs were the scene; at 0.62 the whole set of them all along its way, "像陈列")
         public static readonly NestTheme Yellow = Granary(NestPalette.Apply(YellowBasic(), NestPalette.For(2, HoneyRecipe)));
 
+        /// <summary>Colours (a palette's glows, its small life) turned into an OKLCH hue range (lo..hi degrees), their lightness
+        /// and chroma kept; the granary's and the garden's (11-13): their palettes' cool glows, v15's teal turned, lit their
+        /// plants' tips mint and blue, and a glass lamp takes its plant's glow.</summary>
+        static void HuesInto(Color[] cols, float lo, float hi)
+        {
+            float mid = (lo + hi) * 0.5f, half = (hi - lo) * 0.5f;
+            for (int i = 0; i < cols.Length; i++)
+            {
+                Color c = cols[i];
+                float sc = Mathf.Max(1f, Mathf.Max(c.r, Mathf.Max(c.g, c.b)));
+                Vector3 lch = NestPalette.Oklch(c / sc);
+                float d = Mathf.DeltaAngle(mid, lch.z);
+                if (Mathf.Abs(d) <= half) continue;
+                Color o = NestPalette.FromOklch(new Vector3(lch.x, lch.y, mid + Mathf.Sign(d) * half)) * sc;
+                cols[i] = new Color(o.r, o.g, o.b, c.a);
+            }
+        }
+
+        /// <summary>A body palette of eight, each (OKLCH lightness, chroma, hue): the granary's and the garden's own along their
+        /// bands (11-13), in place of v15's turned, whose sage and teal ran past their bands and folded onto one edge.</summary>
+        static Color[] Body8(params Vector3[] lch) => System.Array.ConvertAll(lch, NestPalette.FromOklch);
+
         /// <summary>The granary's own touches over its palette (after NestPalette.Apply, which resets some of them).</summary>
         static NestTheme Granary(NestTheme t)
         {
+            // (11-13, the hub: its plants' tints along its band, amber, honey, gold, straw and olive (OKLCH 64-108°), not v15's sage
+            // and teal turned, which the band folded onto its yellow-green edge, its family 8°; its glows in its gold, none in the
+            // palette's accents (v15's coral, violet and straw turned: blue-violet, cyan and pink), its small life too. Below, at
+            // its end, the rest. -honey1113 0: as it was)
+            if (Honey1113)
+            {
+                t.body = Body8(new Vector3(0.82f, 0.06f, 88f), new Vector3(0.79f, 0.085f, 74f), new Vector3(0.79f, 0.06f, 102f), new Vector3(0.79f, 0.03f, 80f),
+                    new Vector3(0.83f, 0.035f, 94f), new Vector3(0.73f, 0.05f, 108f), new Vector3(0.87f, 0.07f, 96f), new Vector3(0.83f, 0.06f, 64f));
+                HuesInto(t.glow, 62f, 100f);
+                HuesInto(t.microLife, 55f, 110f);
+                t.glowAccent = 0f;
+            }
             // its floor in patches of dark damp earth and pale dry sand among the brown (one brown all over read as one
             // colour; at 0.8 and 0.6 of browns near its own the patches were not seen: "看不出湿土、干沙的斑块")
             t.floorPatchA = new Color(0.8f, 0.42f, 0.17f, 0.7f);   // (10-29, the user, of its near floor pale beige and its far walls gold: "近处可以饱和度高，远处低，现在反了": its patches purer, an ochre rust and an olive straw; at 0.70, 0.52, 0.34 and 0.84, 0.80, 0.66, tan and near white)   // (near black, it read as pits; at 0.20 and 0.9, and at 0.30 and 0.6, still "深色斑块像坑": now ochre earth as light as the floor, its hue the change)
             t.floorPatchB = new Color(0.9f, 0.66f, 0.24f, 0.8f);   // (11-03, the user: "太绿了…更像蜂蜜": a light honey; an olive straw to the 53rd)   // (the 46th: 0.78, 0.47, 0.2 and 0.70, 0.64, 0.30, its family still 9°: further apart, rust and olive)   // (at 0.74 and 0.85, a pale gold near its floor's own, not seen: paler and greyer)
             // (trials: -patchspread N turns the two patches N° apart, the rust redder and the olive greener; -patchchroma N,
             // -patchalpha N their chroma and share times N)
-            float pSpread = Check("-patchspread", 0f), pChroma = Check("-patchchroma", 1f), pAlpha = Check("-patchalpha", 1f);
+            float pSpread = Check("-patchspread", Honey1113 ? 26f : 0f), pChroma = Check("-patchchroma", Honey1113 ? 1.3f : 1f), pAlpha = Check("-patchalpha", 1f);
             if (pSpread != 0f || pChroma != 1f || pAlpha != 1f)
             {
                 Color TurnPatch(Color c, float deg)
@@ -441,7 +490,7 @@ namespace AntGarden
             // purer; brighter honey patches over its floor and walls; its walls round the ant lighter. Checks: -groundturn N,
             // -groundsat N, -floorwash N, -wallwash N (how much), -washr N, -washg N, -washb N (the wash), -wallgain N)
             t.groundHue = Check("-groundturn", 3f);   // (10, the 54th's first: floor and walls an orange amber, toward the amber nest's)
-            t.groundSat = Check("-groundsat", 0.58f);   // (11-04, the user: "黄色的饱和度有点太高了，稍微降一些，或者减少一些这些很黄色的部分": 0.85 to 0.78, 0.72, then 0.58 after the second trial's blind review, a fifth of its picture still very yellow)   // (0.8, the 54th's second: its near floor, under the guide's light, a grey tan beside its walls)
+            t.groundSat = Check("-groundsat", Honey1113 ? 0.9f : 0.58f);   // (11-13: 0.9 at its night 0.65 stops darker, its middle's chroma 0.054 to v15's 0.052, the probes)   // (11-04, the user: "黄色的饱和度有点太高了，稍微降一些，或者减少一些这些很黄色的部分": 0.85 to 0.78, 0.72, then 0.58 after the second trial's blind review, a fifth of its picture still very yellow)   // (0.8, the 54th's second: its near floor, under the guide's light, a grey tan beside its walls)
             float washR = Check("-washr", 2.2f), washG = Check("-washg", 2.0f), washB = Check("-washb", 0.8f);   // (2.4, 1.95, 0.75: orange)
             t.floorWash = new Color(washR, washG, washB, Check("-floorwash", 0.3f));   // (11-04, as groundSat: 0.6 to 0.3, its walls' 0.75 to 0.33: its very yellow patches fewer and quieter)
             t.wallWash = new Color(washR, washG * 0.98f, washB * 0.95f, Check("-wallwash", 0.33f));
@@ -530,7 +579,7 @@ namespace AntGarden
             // more of its own colours near the ant. Checks: -floortex N, its tint; -texmix N, its share in the floor's points
             t.groundSet = "honey2";
             t.groundTexMix = Check("-texmix", 0.7f);   // (0.5, the 50th: its clods' rust and gold not seen as colours of their own)
-            float floorTex = Check("-floortex", 0.9f);
+            float floorTex = Check("-floortex", Honey1113 ? 0.8f : 0.9f);   // (11-13: its floor L 0.33 to v15's 0.29 at its darker night: 0.8, L 0.30)
             t.floorTexTint = new Color(t.floorTexTint.r * floorTex, t.floorTexTint.g * floorTex, t.floorTexTint.b * floorTex, t.floorTexTint.a);   // (10-29, the user: its floor "太暗沉": less dark, purer; at 0.66; at 0.8, the 40th, still a dark olive ochre, its stills 0.076)   // (at 0.85, the 34th, L 0.41, the brightest flat thing in it; at 0.6 its clods' cracks deep and even, "像铺路石"; at 0.72, L 0.41 again)
             // (checks: -floorturn N turns its floor N degrees toward olive, away from its amber walls, without a build)
             float floorTurn = Game.Arg("-floorturn") is string ft && float.TryParse(ft, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float ftv) ? ftv : 0f;   // (-5, toward gold, the 48th to the 50th: its new floor's rust and gold clods one colour, the 50th)
@@ -551,7 +600,7 @@ namespace AntGarden
             // (the 24th: on screen its walls still the floor's gold, both about 90°, "几乎全是同一种金黄", its family 12°:
             // its walls and their tops turned further toward amber brown, as light and no more vivid, its floor left gold.
             // Checks: -wallwarm N turns them N degrees, without a build)
-            float turn = Game.Arg("-wallwarm") is string ww && float.TryParse(ww, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float wv) ? wv : 0f;   // (8, the 54th's first: with its textures turned back, an orange brown)   // (22 to the 53rd: a dark brown against its gold floor, "地面和墙面的差距不要做这么大"; its textures turned back toward their own ochre, 11-03, they need less)
+            float turn = Game.Arg("-wallwarm") is string ww && float.TryParse(ww, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float wv) ? wv : Honey1113 ? 16f : 0f;   // (11-13: 16, its walls amber beside its gold floor, its family 8° to 13° with its patches below)   // (8, the 54th's first: with its textures turned back, an orange brown)   // (22 to the 53rd: a dark brown against its gold floor, "地面和墙面的差距不要做这么大"; its textures turned back toward their own ochre, 11-03, they need less)
             Color Warm(Color c)
             {
                 float scale = Mathf.Max(1f, Mathf.Max(c.r, Mathf.Max(c.g, c.b)));
@@ -573,7 +622,7 @@ namespace AntGarden
                 Color o = NestPalette.FromOklch(new Vector3(lch.x, lch.y * k, lch.z)) * sc;
                 return new Color(Mathf.Max(0f, o.r), Mathf.Max(0f, o.g), Mathf.Max(0f, o.b), c.a);
             }
-            float plateauCalm = Check("-plateaucalm", 0.5f), bankCalm = Check("-bankcalm", 0.52f);   // (11-04, the user's "很黄色的部分": its walls 0.85 to 0.52)   // (0.4 and 0.5 to the 53rd: its walls a dull dark brown, 11-03)   // (its walls at 0.4, the 53rd's trial: near hardly more vivid than far off, 1.13 to 1.11, its family 10° to 8°)   // (0.5 and 0.65, the 50th: far off as vivid as near, 0.054 to 0.062)   // (at 0.8 and 1, its far walls the most vivid gold in view, "远处低")
+            float plateauCalm = Check("-plateaucalm", 0.5f), bankCalm = Check("-bankcalm", Honey1113 ? 0.85f : 0.52f);   // (11-04, the user's "很黄色的部分": its walls 0.85 to 0.52)   // (0.4 and 0.5 to the 53rd: its walls a dull dark brown, 11-03)   // (its walls at 0.4, the 53rd's trial: near hardly more vivid than far off, 1.13 to 1.11, its family 10° to 8°)   // (0.5 and 0.65, the 50th: far off as vivid as near, 0.054 to 0.062)   // (at 0.8 and 1, its far walls the most vivid gold in view, "远处低")
             t.plateauTexTint = Calm(t.plateauTexTint, plateauCalm);
             t.plateau = Calm(t.plateau, plateauCalm);
             t.bankTexTint = Calm(t.bankTexTint, bankCalm);
@@ -590,11 +639,11 @@ namespace AntGarden
             // ant its floor is the carpet, seven parts its palette's floor colour, a third as vivid as v15's, pale beige;
             // further off its terrain in its own textures' colours, its most vivid gold). Checks: -floorchroma N, its floor
             // colour's chroma times N (and -terrainsat N, its textures' saturation, GameConfig)
-            t.floor = Calm(t.floor, Check("-floorchroma", 2.0f));   // (11-04, the user: "黄色的饱和度有点太高了，稍微降一些": 2.7 to 2.4, then 2.0, its floor bright and dyed in 6.7 % of the second trial)   // (2.3 to the 53rd, 11-03: its near floor greyer than its walls)   // (2.4, the 46th: its near floor still khaki, "偏橄榄卡其、发闷")
+            t.floor = Calm(t.floor, Check("-floorchroma", Honey1113 ? 2.8f : 2.0f));   // (11-04, the user: "黄色的饱和度有点太高了，稍微降一些": 2.7 to 2.4, then 2.0, its floor bright and dyed in 6.7 % of the second trial)   // (2.3 to the 53rd, 11-03: its near floor greyer than its walls)   // (2.4, the 46th: its near floor still khaki, "偏橄榄卡其、发闷")
             // (its floor near the ant is mostly its terrain too, the carpet only a few steps round it: its textures purer
             // near the camera and calmer far off. Checks: -satnear N, -satfar N)
-            t.groundSatByDistance = new Vector4(Check("-satnear", 1.2f), Check("-satfar", 0.35f), 5f, 15f);   // (11-04, as floorchroma: its near 1.5 to 1.2)   // (0.6 by 26 units, the 46th: its far way and its plateaus' feet still its most vivid gold in three views of four)
-            t.floorVary = Check("-floorvary", 32f);   // (44 to the 53rd: half its patches swung into olive green, "太绿了", 11-03)   // (its floor's hue drifting further: 34 to the 46th, its family 9°)
+            t.groundSatByDistance = new Vector4(Check("-satnear", Honey1113 ? 1.7f : 1.2f), Check("-satfar", 0.35f), 5f, 15f);   // (11-04, as floorchroma: its near 1.5 to 1.2)   // (0.6 by 26 units, the 46th: its far way and its plateaus' feet still its most vivid gold in three views of four)
+            t.floorVary = Check("-floorvary", Honey1113 ? 64f : 32f);   // (44 to the 53rd: half its patches swung into olive green, "太绿了", 11-03)   // (its floor's hue drifting further: 34 to the 46th, its family 9°)
             // its moonlight whiter, its fill light turned from gold (the 29th: lit by a gold moon and a gold fill, everything
             // lit read as one gold, its family 9°, "几乎全是同一种金黄"; its plants', roots' and crystals' own colours under it).
             // Checks: -moonwhite N moves its moonlight N of the way to white, -fillturn N turns its fill N degrees, without a build
@@ -804,6 +853,80 @@ namespace AntGarden
                     t.sunkBy = new[] { 0.28f };
                 }
             }
+            // (11-13, the hub for the user, beside v15 at the same three spots (cal_1113): its picture 0.084 to v15's 0.053, its
+            // floor L 0.40 to 0.29, its family 8° to 23°, 21 kinds to 38, 80 lamps to 232, 702 motes circling its plants to 414, an
+            // antenna's touch on its honey a faint brightening. Its night darker (HoneyRecipe), its ground as above; more of the
+            // shared library, each borrowed kind pulled to a colour of its own along its band, amber to olive, darker than its honey;
+            // spore stalks whose glass heads hold its honey, its lamps as v15's are; fewer croziers, so fewer motes; its glows in
+            // its band; a touch's flare stronger; a few cool dark pebbles its one accent, on stone. -honey1113 0: as it was)
+            if (Honey1113 && t.extraRules != null)
+            {
+                t.glassKinds = new[] { "spore_stalk" };
+                var more = new System.Collections.Generic.List<ScatterRule>(t.extraRules);
+                // (the middling ones before its small grass clumps up its banks, which took the room: spore stalks in twos to fours by
+                // its floor's edge and up its banks; shelf fungi up its walls; lantern pods up its banks; seed husks by its floor's
+                // edge. Placed after them and at these spacings' 1.4-2 times, round one: 28 stalks, 1 shelf, 2 pods, 1 husk. From a unit
+                // up its bank: from its foot and from half a unit, rounds two and three, its seed cup a third of the way in found no room)
+                int grass = more.FindIndex(r => r.plant == "dry_grass_tuft" && r.dMin >= 0.9f && r.spacing < 3f);
+                if (grass >= 0) more[grass].spacing = Check("-honeygrass", 3f);   // (2.6 before: 496 tufts, its banks full; 3.4 in rounds two and three, 1113 plants in all)
+                more.InsertRange(grass < 0 ? more.Count : grass, new[]
+                {
+                    new ScatterRule { plant = "spore_stalk", dMin = 1.1f, dMax = 4f, spacing = Check("-honeybulbs", 4.2f), height = new Vector2(1.0f, 2.2f), tilt = 0.25f, tintJitter = 0.08f, cluster = new Vector2Int(2, 4), patchiness = 0.4f },
+                    new ScatterRule { plant = "bracket_shelf", dMin = 1.1f, dMax = 4.5f, spacing = 5.5f, height = new Vector2(1.2f, 2.4f), tilt = 0.35f, tintJitter = 0.1f, patchiness = 0.4f },
+                    new ScatterRule { plant = "lantern_pods", dMin = 1.2f, dMax = 5f, spacing = 7f, height = new Vector2(2.2f, 3.8f), tilt = 0.12f, tintJitter = 0.08f, patchiness = 0.45f },
+                    new ScatterRule { plant = "seed_husk", dMin = 1.1f, dMax = 3.5f, spacing = 8f, height = new Vector2(1.2f, 2.0f), tilt = 0.6f, tintJitter = 0.06f, patchiness = 0.4f },
+                });
+                // (and small cup and anemone fungi, dry curled leaves and gravel by its floor's edge, last, in the gaps)
+                more.AddRange(new[]
+                {
+                    new ScatterRule { plant = "anemone_fungus", dMin = 0.9f, dMax = 3f, spacing = 5.5f, height = new Vector2(0.5f, 1.0f), tilt = 0.4f, tintJitter = 0.08f, cluster = new Vector2Int(1, 2), patchiness = 0.5f },
+                    new ScatterRule { plant = "cup_fungus", dMin = 0.9f, dMax = 3.5f, spacing = 5.5f, height = new Vector2(0.5f, 1.0f), tilt = 0.4f, tintJitter = 0.1f, cluster = new Vector2Int(1, 2), patchiness = 0.5f },
+                    new ScatterRule { plant = "fallen_leaf", dMin = 0.9f, dMax = 4f, spacing = 4f, height = new Vector2(0.5f, 1.0f), tilt = 1f, tintJitter = 0.12f, patchiness = 0.5f, noShadow = true },
+                    new ScatterRule { plant = "pebble_cluster", dMin = 0.9f, dMax = 4.5f, spacing = 4f, height = new Vector2(0.25f, 0.55f), tilt = 0.9f, tintJitter = 0.12f, patchiness = 0.5f, noShadow = true },
+                });
+                t.extraRules = more.ToArray();
+                // each pulled to a colour of its own along its band (HSV 30-65°: amber, honey, gold, straw, olive), its own colours'
+                // light and dark kept, darker than its honey (kindGain); its own kinds a little apart too, not all one gold
+                t.kindTint ??= new System.Collections.Generic.Dictionary<string, (Color to, float by)>();
+                t.kindGlow ??= new System.Collections.Generic.Dictionary<string, float>();
+                foreach (var (k, to, by, gain) in new[] {
+                    ("spore_stalk", new Color(0.72f, 0.52f, 0.16f), 0.8f, 0.85f), ("bracket_shelf", new Color(0.52f, 0.38f, 0.18f), 0.85f, 0.55f),
+                    ("lantern_pods", new Color(0.54f, 0.52f, 0.24f), 0.85f, 0.5f), ("seed_husk", new Color(0.62f, 0.54f, 0.30f), 0.8f, 0.55f),
+                    ("anemone_fungus", new Color(0.64f, 0.40f, 0.14f), 0.85f, 0.55f), ("cup_fungus", new Color(0.60f, 0.50f, 0.16f), 0.85f, 0.5f),
+                    ("fallen_leaf", new Color(0.52f, 0.40f, 0.20f), 0.85f, 0.6f), ("pebble_cluster", new Color(0.42f, 0.34f, 0.24f), 0.7f, 0.45f),
+                    ("soil_spire", new Color(0.56f, 0.46f, 0.30f), 0.5f, 0.55f), ("jelly_fungus", new Color(0.68f, 0.42f, 0.10f), 0.8f, 0.7f),
+                    ("coral_fungus", new Color(0.62f, 0.56f, 0.28f), 0.7f, 0.55f), ("tiny_mushrooms", new Color(0.56f, 0.44f, 0.26f), 0.7f, 0.6f),
+                    ("dry_mushroom", new Color(0.52f, 0.48f, 0.26f), 0.6f, 0.45f), ("curl_c_hook", new Color(0.50f, 0.52f, 0.22f), 0.5f, 0.5f),
+                    ("curl_b_double", new Color(0.50f, 0.52f, 0.22f), 0.5f, 0.5f), ("teasel", new Color(0.50f, 0.40f, 0.22f), 0.5f, 0.5f),
+                    // (its dry grass, the most of its plants, a little toward olive straw; and its giants beyond the walls, whose v15 crowns
+                    // glowed a teal haze between its plants halfway, dark umber and olive, round one)
+                    ("dry_grass_tuft", new Color(0.56f, 0.55f, 0.26f), Check("-honeygrasstint", 0.45f), 0.62f), ("fan_tree", new Color(0.46f, 0.40f, 0.20f), 0.85f, 0.7f),
+                    ("trunk_night", new Color(0.40f, 0.30f, 0.18f), 0.7f, 0.45f) })
+                {
+                    t.kindTint[k] = (to, by);
+                    t.kindGain[k] = gain;
+                }
+                // (the spore stalks' heads lit more than the stalk, as the moss forest's k52: a dark shell round a small knot read as a
+                // dark ball, and at gain 0.55, round two, as eyes, dark rims round white; lighter amber glass now. Their pods' light
+                // low, a row of pale glowing ovals read as eggs in the sixth trial of 11-05)
+                t.kindGlow["spore_stalk"] = Check("-honeybulbglow", 2f);
+                t.kindGlow["lantern_pods"] = 0.6f;
+                // (the dust in its air its pale gold, not v15's pale mist: stray cool specks by the ant, the colour review of round one)
+                t.dustTint = new Color(t.glow[0].r * 0.8f, t.glow[0].g * 0.8f, t.glow[0].b * 0.8f, 0.8f);
+                // (its new fungi lit at their markings alone, as its others: whole caps lit read as crystals; no markings on gravel)
+                t.headGlowKinds = new[] { "curl_d_cluster", "curl_a_crozier", "fallen_leaf", "tiny_mushrooms", "coral_fungus", "jelly_fungus", "cup_fungus", "anemone_fungus" };
+                t.headGlowFrom = new[] { -1f, -1f, -1f, -1f, -1f, -1f, -1f, -1f };
+                t.bio["pebble_cluster"] = Vector4.zero;
+                // fewer croziers, its loudest fine kind (103, three motes each): in twos to fours, sparser
+                t.labTweaks["curl_a_crozier"] = new Vector4(-1f, 0f, 0f, 0.7f);
+                t.sparserBy[System.Array.IndexOf(t.sparserKinds, "curl_a_crozier")] = Check("-honeycroziers", 1.3f);   // (1.5 in round one: 23 croziers, 354 motes; at 1.05, rounds two to four, 54 of them by its floor's edge took its seed cup's room a third of the way in; at 1.3, 34 and 531 motes, the cup in its first chamber again)
+                // an antenna's touch as strong against its night as v15's (its things dark and small: their flare a faint brightening)
+                t.touchGain = Check("-honeytouch", 2.5f);   // (touch_measure.py and the light where its flare lands, v15 0.06-0.09 of its picture's: at 1 a small honey drip's 0.01; a tall plant's 0.04-0.11 at 3.5 and 0.06-0.07 at 1.8, the drip's 0.02 at 1.8; its things small, its plants big: 2.5 between)
+                // (its accent: a few of the floor's pebbles back, cool and dark, slate on its gold, a stone's colour; at its palette's
+                // pale grey-green they read as eggs, 11-04)
+                t.noKinds = System.Array.FindAll(t.noKinds, k => k != "Pebbles");
+                t.thingColours["Pebbles"] = new Color(0.10f, 0.16f, 0.38f);   // (at 0.06, 0.10, 0.24 too dark to show, round one: no accent)
+            }
             // its ants in its honey, as the amber nest's are in its amber (the 52nd: grey-blue, its one cool colour on a
             // living thing; leaning to the palette's turned colour, the ants' own teal still showed through)
             t.antTint = new Color(0.92f, 0.68f, 0.30f, 0.9f);   // (at 0.88, 0.72, 0.40 and 0.85, the 53rd's trial: a neutral grey)
@@ -832,6 +955,24 @@ namespace AntGarden
         /// <summary>The garden's own touches over its palette (after NestPalette.Apply, which resets some of them).</summary>
         static NestTheme Garden(NestTheme t)
         {
+            // (11-13, the hub: its plants' tints along its new band, yellow to chartreuse (OKLCH 108-129°, HSV about 62-88°), not
+            // v15's sage and teal turned, which its band folded onto its green edge; its glows in its band, none in the palette's
+            // accents (v15's coral, violet and straw turned: purple, blue and red), its small life too. At its end, the rest.
+            // -leaf1113 0: as it was)
+            if (Leaf1113)
+            {
+                t.body = Body8(new Vector3(0.82f, 0.065f, 122f), new Vector3(0.79f, 0.095f, 116f), new Vector3(0.79f, 0.065f, 129f), new Vector3(0.79f, 0.03f, 110f),
+                    new Vector3(0.83f, 0.035f, 124f), new Vector3(0.73f, 0.055f, 114f), new Vector3(0.87f, 0.07f, 120f), new Vector3(0.83f, 0.055f, 108f));   // (4° greener than round two's, its stills 103°)
+                HuesInto(t.glow, 102f, 122f);
+                HuesInto(t.microLife, 98f, 128f);
+                t.glowAccent = 0f;
+                // (and its ground's tints, seven parts of its ground's points, yellow-olive and twice as vivid: v15's teal turned, a
+                // grey green (OKLCH 150-180°, chroma 0.015-0.022) under its floor texture's own green leaves, they held its stills at
+                // 119° whatever its palette's hue or its textures' turn, the probes; at 102° and its walls' textures turned 8°, round
+                // one, its stills 99°, its floor ochre and mauve: 112°, its textures as they were; 103° there, 105° at 118°, round two: 120°)
+                Color Olive(Color c, float k) { float sc = Mathf.Max(1f, Mathf.Max(c.r, Mathf.Max(c.g, c.b))); Vector3 l = NestPalette.Oklch(c / sc); Color o = NestPalette.FromOklch(new Vector3(l.x, l.y * k, LeafTry("-leafolive", 120f))) * sc; return new Color(o.r, o.g, o.b, c.a); }
+                t.floor = Olive(t.floor, 2.8f); t.ground = Olive(t.ground, 2.8f); t.bank = Olive(t.bank, 2.4f); t.plateau = Olive(t.plateau, 2f); t.edge = Olive(t.edge, 1.5f);
+            }
             // no snail shells, no crystal grains (the crystals growing by its way are its crystals), no big brown-capped
             // mushrooms on its floor (they read as an ordinary mushroom: its fungus is its garden)
             t.noKinds = new[] { "Shell", "Crystals", "Mushrooms", "Pebbles", "Seed", "Petal", "Blossom" };   // (round pebbles and seeds by its way read as eggs, its pale petals as coins)
@@ -919,9 +1060,9 @@ namespace AntGarden
             // ground's lightness for them lit its floor past its limit (L 0.54), and the walls still read dark and drab
             // (lifted more in red than blue they read olive, khaki halfway: as much, cooler; and its floor texture's own
             // olive, which shows through its pale tint, cooled a little)
-            t.bank = new Color(t.bank.r * 1.22f, t.bank.g * 1.32f, t.bank.b * 1.3f);
-            t.floorTexTint = new Color(t.floorTexTint.r * 0.88f, t.floorTexTint.g, t.floorTexTint.b * 1.04f, t.floorTexTint.a);   // (its floor A4, brown humus, 116°: a little olive in it)
-            t.bankTexTint = new Color(t.bankTexTint.r * 0.94f, t.bankTexTint.g, t.bankTexTint.b * 1.05f, t.bankTexTint.a);   // (the thirtieth: halfway its walls still khaki)
+            t.bank = Leaf1113 ? new Color(t.bank.r * 1.3f, t.bank.g * 1.3f, t.bank.b * 1.15f) : new Color(t.bank.r * 1.22f, t.bank.g * 1.32f, t.bank.b * 1.3f);   // (11-13: as light, not cooler: its walls yellow-olive, Garden's start)
+            t.floorTexTint = Leaf1113 ? new Color(t.floorTexTint.r, t.floorTexTint.g, t.floorTexTint.b * 0.92f, t.floorTexTint.a) : new Color(t.floorTexTint.r * 0.88f, t.floorTexTint.g, t.floorTexTint.b * 1.04f, t.floorTexTint.a);   // (its floor A4, brown humus, 116°: a little olive in it)
+            t.bankTexTint = Leaf1113 ? new Color(t.bankTexTint.r, t.bankTexTint.g, t.bankTexTint.b * 0.92f, t.bankTexTint.a) : new Color(t.bankTexTint.r * 0.94f, t.bankTexTint.g, t.bankTexTint.b * 1.05f, t.bankTexTint.a);   // (the thirtieth: halfway its walls still khaki)
             // the dust in its air and the glowing grains on its floor fewer and in its own light (pale specks everywhere
             // read as frost over its leaves)
             // (the twenty-ninth: in close-ups still dense pale specks, with the plants' markings read as snow: half again,
@@ -948,9 +1089,10 @@ namespace AntGarden
             // darker (LeafRecipe) so its beams read. Checks: -leafgroundsat N (-1: as it was), -leafsatfar N (0: the same
             // everywhere), -leaffarfrom N, -leaffarto N, -leaffarkeep N (1: not darker), -leaffarsat N (1: off))
             float LeafTry(string arg, float otherwise) => Game.Arg(arg) is string la && float.TryParse(la, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float lv) ? lv : otherwise;
-            t.groundSat = LeafTry("-leafgroundsat", 0.8f);
+            t.groundSat = LeafTry("-leafgroundsat", Leaf1113 ? 1f : 0.8f);   // (11-13: 1, at its night 0.8 stops darker its picture's middle grey, chroma 0.042 to v15's 0.052)
+            if (Leaf1113) t.groundHue = LeafTry("-leafgroundhue", 0f);   // (11-13: its walls' textures a little warmer; at 20 and 30, the probes, rust brown, autumn in a garden)
             float leafSatFar = LeafTry("-leafsatfar", 0.55f);
-            if (leafSatFar > 0f) t.groundSatByDistance = new Vector4(LeafTry("-leafsatnear", 1.3f), leafSatFar, 6f, 20f);   // (its near at 1, the second trial: greyish, 43 % less colourful than v15)
+            if (leafSatFar > 0f) t.groundSatByDistance = new Vector4(LeafTry("-leafsatnear", Leaf1113 ? 1.5f : 1.3f), leafSatFar, 6f, 20f);   // (its near at 1, the second trial: greyish, 43 % less colourful than v15)
             float leafFarKeep = LeafTry("-leaffarkeep", 0.25f);   // (from 8 at 0.4 in the second trial, from 6 at 0.3 in the fourth: its middle distance's olive walls as bright as its near floor)
             if (leafFarKeep < 1f) t.farDark = new Vector4(LeafTry("-leaffarfrom", 4f), LeafTry("-leaffarto", 28f), leafFarKeep, 1f);
             // (and its walls round the ant a little darker, less of a glitter of white lines: as the granary's)
@@ -964,8 +1106,10 @@ namespace AntGarden
                 // (its living things in its own band, as the granary's are: in the first trial the blind review found cyan on
                 // living things, its corkscrews' and vines' pale teal, its fungi's slate blue, "活物上有青色"; their own colours and
                 // tints folded into yellow-green to green, half as vivid where they are turned)
-                t.ownBand = new Vector2(LeafTry("-leafbandcentre", 85f), LeafTry("-leafband", 25f));   // (95 ± 35 in the second trial: its shelf fungi still blue-grey, the band's green edge a cool green)
-                t.tintBand = new Vector2(LeafTry("-leafbandcentre", 85f), LeafTry("-leafband", 25f));
+                // (11-13, the user: "黄绿和绿色的颜色要有一点区分": 85 ± 25 to 75 ± 15, yellow to chartreuse, 60-90°; the moss forest's
+                // from 105 ± 30 to 120 ± 18, 102-138, so the two no longer meet)
+                t.ownBand = new Vector2(LeafTry("-leafbandcentre", Leaf1113 ? 75f : 85f), LeafTry("-leafband", Leaf1113 ? 15f : 25f));   // (95 ± 35 in the second trial: its shelf fungi still blue-grey, the band's green edge a cool green)
+                t.tintBand = new Vector2(LeafTry("-leafbandcentre", Leaf1113 ? 75f : 85f), LeafTry("-leafband", Leaf1113 ? 15f : 25f));
                 // (and its floor's own small growth, moss cushions with their stalks, seedlings, clover and lichen, in its leaf
                 // colours, not the palette's tints: a cyan cushion with stalks by its way's end and cyan two-leaved seedlings by
                 // its way in were the most vivid things in the second trial; no feathers, pale flakes)
@@ -1090,6 +1234,71 @@ namespace AntGarden
                     t.heartLampGain = 0.35f;   // (its puffballs' hearts a faint light, as the granary's 0.3: at 1 a great white glow)
                 }
             }
+            // (11-13, the hub for the user, beside v15 at the same three spots (cal_1113): its picture 0.096 to v15's 0.053, its
+            // colourfulness 7.8 to 17 (grey: most of its borrowed kinds greyed to keep their own blues off it), its family 10° to 23°,
+            // 26 kinds to 38, 32 lamps to 232, 981 motes circling its plants to 414 (223 fern fronds, three each), an antenna's touch
+            // on a cut leaf a faint brightening. Its night darker (LeafRecipe), its ground yellower and purer (above); every kind
+            // pulled to a colour of its own along its band instead of greyed; spore stalks whose glass heads hold a light, the
+            // gongylidia its ants farm, its lamps as v15's are; four more of the shared library; fewer fronds, so fewer motes; a
+            // touch's flare stronger; a few cool dark pebbles its one accent, on stone. -leaf1113 0: as it was)
+            if (Leaf1113 && t.extraRules != null)
+            {
+                t.glassKinds = new[] { "spore_stalk" };
+                var more = new System.Collections.Generic.List<ScatterRule>(t.extraRules);
+                // (the middling ones before its small anemones: spore stalks in twos to fours by its floor's edge and up its banks;
+                // grass the ants cut, in small clumps up its banks; a few seed husks by the way; fiddleheads among its ferns)
+                int small = more.FindIndex(r => r.plant == "anemone_fungus");
+                more.InsertRange(small < 0 ? more.Count : small, new[]
+                {
+                    new ScatterRule { plant = "spore_stalk", dMin = -0.2f, dMax = 2.5f, spacing = LeafTry("-leafbulbs", 4.2f), height = new Vector2(1.0f, 2.2f), tilt = 0.25f, tintJitter = 0.08f, cluster = new Vector2Int(2, 4), patchiness = 0.4f },
+                    new ScatterRule { plant = "dry_grass_tuft", dMin = 1f, dMax = 8f, spacing = 3.4f, height = new Vector2(0.8f, 1.6f), tilt = 0.4f, tintJitter = 0.12f, patchiness = 0.5f, noShadow = true,
+                        tuft = new Vector2Int(2, 3), tuftLean = 18f, tuftScale = new Vector2(0.6f, 1f) },
+                    new ScatterRule { plant = "seed_husk", dMin = 0f, dMax = 3f, spacing = 9f, height = new Vector2(1.2f, 2.0f), tilt = 0.6f, tintJitter = 0.06f, patchiness = 0.4f },
+                    new ScatterRule { plant = "curl_a_crozier", dMin = -0.3f, dMax = 3.6f, spacing = 14f, height = new Vector2(1.3f, 2.6f), tilt = 0.2f, tintJitter = 0.08f, patchiness = 0.3f,
+                        tuft = new Vector2Int(2, 4), tuftLean = 12f, tuftFace = -90f, tuftScale = new Vector2(0.55f, 1f) },
+                });
+                t.extraRules = more.ToArray();
+                // every kind pulled to a colour of its own along its band (HSV 61-84°: mustard, straw, lemon-olive, yellow-green,
+                // chartreuse, olive), its own light and dark kept, instead of greyed (kindSat 0.15-0.5 before, its colourfulness half
+                // v15's); the fungus garden's sponges its pale straw
+                t.kindTint ??= new System.Collections.Generic.Dictionary<string, (Color to, float by)>();
+                t.kindGlow ??= new System.Collections.Generic.Dictionary<string, float>();
+                foreach (var (k, to, by, gain) in new[] {
+                    ("spore_stalk", new Color(0.62f, 0.66f, 0.40f), 0.7f, 0.8f), ("dry_grass_tuft", new Color(0.52f, 0.60f, 0.20f), 0.8f, 0.6f),
+                    ("seed_husk", new Color(0.62f, 0.63f, 0.34f), 0.8f, 0.55f), ("curl_a_crozier", new Color(0.56f, 0.64f, 0.22f), 0.6f, 0.7f),
+                    ("bracket_shelf", new Color(0.60f, 0.61f, 0.18f), 0.85f, 0.6f), ("cup_fungus", new Color(0.62f, 0.63f, 0.34f), 0.85f, 0.6f),
+                    ("jelly_fungus", new Color(0.64f, 0.65f, 0.16f), 0.85f, 0.7f), ("coral_fungus", new Color(0.56f, 0.66f, 0.30f), 0.8f, 0.5f),
+                    ("tiny_mushrooms", new Color(0.60f, 0.62f, 0.30f), 0.8f, 0.75f), ("anemone_fungus", new Color(0.42f, 0.46f, 0.18f), 0.85f, 0.6f),
+                    ("sponge_mound", new Color(0.66f, 0.66f, 0.42f), 0.7f, 0.7f), ("soil_spire", new Color(0.50f, 0.51f, 0.26f), 0.6f, 0.6f),
+                    ("dry_mushroom", new Color(0.56f, 0.57f, 0.32f), 0.6f, 0.6f), ("lantern_pods", new Color(0.52f, 0.60f, 0.20f), 0.85f, 0.6f),
+                    ("root_arch", new Color(0.42f, 0.44f, 0.20f), 0.6f, 0.7f), ("boulder_moss", new Color(0.36f, 0.42f, 0.16f), 0.6f, 0.8f),
+                    ("coral_b_branching", new Color(0.56f, 0.66f, 0.30f), 0.7f, 0.6f), ("curl_c_hook", new Color(0.56f, 0.64f, 0.22f), 0.5f, 0.8f),
+                    ("curl_b_double", new Color(0.56f, 0.64f, 0.22f), 0.5f, 0.8f), ("fallen_leaf", new Color(0.52f, 0.60f, 0.20f), 0.6f, 0.7f),
+                    ("fan_tree", new Color(0.42f, 0.46f, 0.20f), 0.85f, 0.7f), ("trunk_night", new Color(0.40f, 0.38f, 0.22f), 0.7f, 0.6f) })
+                {
+                    t.kindTint[k] = (to, by);
+                    t.kindGain[k] = gain;
+                    t.kindSat.Remove(k);
+                }
+                // (its cut leaves and saplings a little more of their own green, still in its band)
+                t.kindSat["cut_leaf"] = 0.85f;
+                t.kindSat["bitten_sapling"] = 0.85f;
+                t.kindGlow["spore_stalk"] = LeafTry("-leafbulbglow", 1.5f);   // (2 in round one: lime pompoms, the content review; paler glass and less light, as v15's heads)
+                t.kindGlow["lantern_pods"] = 0.7f;
+                // (no markings on its grass: lit at their tips by the shared table, a field of pale specks over its banks)
+                t.bio["dry_grass_tuft"] = Vector4.zero;
+                // fewer fern fronds and corkscrews, its loudest fine kinds (223 and 44 fronds, three motes each): its clumps of five
+                // to eight fronds, not seven to ten, sparser along the way
+                t.labTweaks["frond_a_feather"] = new Vector4(0, 0, 0, 0);
+                t.sparserBy[System.Array.IndexOf(t.sparserKinds, "frond_a_feather")] = LeafTry("-leaffronds", 1.45f);   // (1.7 in round one: 60 fronds, the way in's right bank bare)
+                t.sparserBy[System.Array.IndexOf(t.sparserKinds, "curl_e_corkscrew")] = LeafTry("-leafcorkscrews", 1.05f);
+                // an antenna's touch as strong against its night as v15's (its cut leaves dark: their flare a faint brightening)
+                t.touchGain = LeafTry("-leaftouch", 0.75f);   // (touch_measure.py, the net light a touch adds over its picture's, v15 0.07: at 1, 0.02 (its target a cut leaf); round two, its target a garden bush, -0.04 at 0, 0.35 at 4, a lime-white ball; round three 0.14 at 1.2)
+                // (its accent: a few of the floor's pebbles back, cool and dark, slate among its greens, a stone's colour; at the
+                // palette's pink-brown and grey they read as eggs and as its fungus tufts)
+                t.noKinds = System.Array.FindAll(t.noKinds, k => k != "Pebbles");
+                t.thingColours["Pebbles"] = new Color(0.10f, 0.16f, 0.38f);   // (at 0.06, 0.10, 0.24 too dark to show, round one: no accent)
+            }
             return t;
         }
 
@@ -1167,8 +1376,12 @@ namespace AntGarden
         // Mossy: the light moved from its far walls to its near floor. Its hue family wider, 1.3: at 16 degrees half its
         // middle colours one green, k36. A tenth of a stop more with its slopes darker from 3 units, k38 (0.061 at k37,
         // the review's floor 0.058). -mossrich 0: as k34)
-        public static readonly NestPalette.Recipe MossRecipe = new NestPalette.Recipe { spread = Game.Arg("-mossrich") != "0" ? 1.3f : 1.1f, spreadSide = -1f, exposure = Game.Arg("-mossrich") != "0" ? 1.95f : 1.85f, groundLift = 0.04f, groundGain = -0.6f,
-            baseChroma = 0.8f, midChroma = 1.15f, highChroma = 1.1f, hueNudge = 25f, jitter = 1.3f, skyGain = 0.6f };   // (sky 0.7, k26: the walls still darker than it)
+        // (k53, the hub for the user, 11-13, "环境亮度…参考蓝色版本": as light as the blue forest at the same places, 0.053,
+        // 1.6 stops, its highlights 0.79 against 0.78; its middle chroma up, 1.5 and 1.25, 0.054 against blue's 0.052.
+        // -mossk53 0: as k52)
+        static readonly bool MossK53 = Game.Arg("-mossk53") != "0";
+        public static readonly NestPalette.Recipe MossRecipe = new NestPalette.Recipe { spread = Game.Arg("-mossrich") != "0" ? 1.3f : 1.1f, spreadSide = -1f, exposure = Game.Arg("-mossrich") != "0" ? (MossK53 ? 1.6f : 1.95f) : 1.85f, groundLift = 0.04f, groundGain = -0.6f,
+            baseChroma = 0.8f, midChroma = MossK53 ? 1.5f : 1.15f, highChroma = MossK53 ? 1.25f : 1.1f, hueNudge = 25f, jitter = 1.3f, skyGain = 0.6f };   // (sky 0.7, k26: the walls still darker than it)
         static NestTheme mossTrial;
         public static readonly NestTheme Green = Mossy(NestPalette.Apply(GreenBasic(), NestPalette.For(4, MossRecipe)));
         /// <summary>The moss forest after its palette: no petals, blossoms or white feathers on its floor (a moss forest;
@@ -1285,7 +1498,7 @@ namespace AntGarden
             // an antenna's touch as subtle (at the usual, a parasol colony touched lit up whole in green and white, four times
             // its own light, k30, once its landmark was large enough for the ant to reach; at 0.35, k31, its marks still a
             // string of lights)
-            t.touchGain = 0.2f;
+            t.touchGain = Try("-mosstouch", 0.2f);   // (-mosstouch N: tried against the blue forest's touch, Tools/palette/touch_measure.py, 11-13)
             // the pool of the guiding light on its floor dimmer (halfway, the floor before the ant three times as bright as
             // the rest of the picture, k16)
             t.beacon = Dim(t.beacon, 0.6f);
@@ -1451,6 +1664,100 @@ namespace AntGarden
                 if (mossNew) { Net("tree_moss", 1.2f); Net("mossy_stump", 1.4f); Net("mossy_branch", 1.4f); }
                 t.sparserKinds = kinds.ToArray();
                 t.sparserBy = by2.ToArray();
+                // (k52, the hub for the user, 11-13, two things left from k51:
+                // - the pale-blue puffs at the edge of its halfway view are its own small mushrooms (a one-off check, each
+                //   kind in a colour of its own, removed after), their
+                //   caps lit whole in the palette's pale teal glow, never tinted: toward its band's olive green, the glow
+                //   too (kindTint pulls a glowing part's light as far), and lit less;
+                // - the dark balls by its deep view's gate are its spore stalks' glass heads: a shell darkened with the
+                //   whole plant (kindGain 0.42, k46), their light a small knot inside: the heads' own light up (kindGlow,
+                //   on their glowing parts only, the stalks left dark) and green glass, not grey.
+                // Checks: -mossk52 0, as k51)
+                if (Game.Arg("-mossk52") != "0")
+                {
+                    t.kindTint ??= new System.Collections.Generic.Dictionary<string, (Color to, float by)>();
+                    t.kindGlow ??= new System.Collections.Generic.Dictionary<string, float>();
+                    t.kindTint["tiny_mushrooms"] = (new Color(0.40f, 0.46f, 0.30f), 0.85f);
+                    t.kindGlow["tiny_mushrooms"] = Try("-mossmushglow", 0.6f);
+                    t.kindTint["spore_stalk"] = (new Color(0.40f, 0.58f, 0.42f), 0.8f);
+                    t.kindGlow["spore_stalk"] = Try("-mossbulbglow", 2.5f);
+                    t.kindGain["spore_stalk"] = Try("-mossbulbgain", 0.6f);
+                }
+                // (k53, the hub for the user, 11-13: "黄绿和绿色的颜色要有一点区分", and "环境丰富度、环境亮度、素材交互亮度、本身
+                // 发光都参考蓝色版本": against the blue forest's stills at the same places (the hub's cal_1113), 23 kinds of its
+                // 38, 0.069 of light against 0.053, colourfulness 9.8 against 17.0, no accents against 0.8%.
+                // - Its band toward a plain green, 120 ± 18 (75-135 before, the leafcut garden's 85 ± 25 now 75 ± 15): what
+                //   is beyond it is set at its edge (ParticleLook.Fold), its browns at 102 now, not 75; its tints moved from
+                //   75-127 into 110-130, a few degrees apart and fuller; its sedge tufts and tree moss tinted too.
+                // - Five more kinds, the blue forest's croziers (the shared library's, not another nest's own models, the
+                //   hub's rule of 11-05): fern fiddleheads in its greens, set back from the way, smaller and few, so its own
+                //   plants keep their room (the croziers are placed first, Game.LabPlants), every other lab kind as dense
+                //   as before (each lab kind is sparser by (n/3)^0.75 with n of them: made up for).
+                // - Its spore stalks' heads lit more: 4, k52's second trial. Its light and chroma: MossRecipe; its near
+                //   ground fuller, 0.8; its floor's hue swings wider (its family 13 degrees against blue's 23).
+                // - After the first trial: its capsule stalks, folded at the band's edge half as vivid, a pale grey (their
+                //   red-brown was outside it): an olive green of the band, and as many groves as before (78; 40 with the
+                //   croziers placed first); its liverworts' white marks, lit as before in a scene 1.6 stops darker, white
+                //   blotches beside its deep view: weaker; its croziers denser and nearer the way (three of five kinds grew
+                //   at all). (Its lamps' cores a cool blue for an accent did nothing: the lamp's colour is its plant's glow,
+                //   green, times the core.)
+                // Checks: -mossk53 0, as k52)
+                if (Game.Arg("-mossk53") != "0")
+                {
+                    t.ownBand = new Vector2(Try("-mossbandcentre", 120f), Try("-mossband", 18f));
+                    t.ownBandKeepsSat = Game.Arg("-mosskeepsat") == "1";
+                    float tintSat = Try("-mosstintsat", 0.5f);
+                    t.kindTint ??= new System.Collections.Generic.Dictionary<string, (Color to, float by)>();
+                    t.kindGlow ??= new System.Collections.Generic.Dictionary<string, float>();
+                    // (110-130 in the first trial, its family 13 degrees against blue's 23: across the band, 104-136, the
+                    // hub, 11-14: "色带里能展开多少算多少", no hue outside it)
+                    foreach (var (kind, hue) in new[] { ("bracket_shelf", 104f), ("jelly_fungus", 106f), ("anemone_fungus", 108f), ("tiny_mushrooms", 110f),
+                        ("puff_b_lantern", 112f), ("puff_a_stalked", 114f), ("mossy_stump", 116f), ("coral_b_branching", 118f), ("mossy_branch", 120f),
+                        ("lantern_pods", 122f), ("cup_fungus", 124f), ("coral_fungus", 126f), ("frond_a_feather", 128f), ("sponge_mound", 130f),
+                        ("fan_tree", 132f), ("spore_stalk", 136f) })
+                        if (t.kindTint.TryGetValue(kind, out var was))
+                            t.kindTint[kind] = (Color.HSVToRGB(hue / 360f, tintSat, 0.5f), was.by);
+                    t.kindTint["dry_grass_tuft"] = (Color.HSVToRGB(116f / 360f, tintSat, 0.5f), Try("-mosssedgetint", 0.7f));
+                    t.kindTint["tree_moss"] = (Color.HSVToRGB(121f / 360f, tintSat, 0.5f), 0.7f);
+                    t.kindGlow["spore_stalk"] = Try("-mossbulbglow", 4f);
+                    // the croziers
+                    string[] curls = { "curl_a_crozier", "curl_b_double", "curl_c_hook", "curl_d_cluster", "curl_e_corkscrew" };
+                    string[] oldLab = t.labPlants;
+                    float sOld = Mathf.Pow(Mathf.Max(1f, oldLab.Length / 3f), 0.75f);
+                    var lab = new System.Collections.Generic.List<string>(oldLab);
+                    lab.AddRange(curls);
+                    t.labPlants = lab.ToArray();
+                    float sNew = Mathf.Pow(Mathf.Max(1f, t.labPlants.Length / 3f), 0.75f);
+                    var ks = new System.Collections.Generic.List<string>(t.sparserKinds);
+                    var bs = new System.Collections.Generic.List<float>(t.sparserBy);
+                    foreach (string k in oldLab) { int i = ks.IndexOf(k); if (i < 0) { ks.Add(k); bs.Add(sOld / sNew); } else bs[i] *= sOld / sNew; }
+                    float curlNet = Try("-mosscurlnet", 2.5f);
+                    t.labTweaks ??= new System.Collections.Generic.Dictionary<string, Vector4>();
+                    for (int c = 0; c < curls.Length; c++)
+                    {
+                        ks.Add(curls[c]);
+                        bs.Add(curlNet / sNew);
+                        t.labTweaks[curls[c]] = new Vector4(0f, Try("-mosscurlfrom", 0.6f), 0f, Try("-mosscurlsize", 0.7f));
+                        t.kindTint[curls[c]] = (Color.HSVToRGB((106f + 7f * c) / 360f, tintSat, 0.5f), 0.85f);   // (106-134: across the band)
+                        t.kindGain[curls[c]] = Try("-mosscurlgain", 0.55f);
+                    }
+                    // its capsule groves as many as before, their stalks an olive green
+                    int caps = ks.IndexOf("moss_capsules");
+                    if (caps >= 0) bs[caps] *= Try("-mosscapsdense", 1.3f);   // (0.6: 212 of them, 0.95: 135, with the croziers denser; 1 in the first trial: 40)
+                    t.kindTint["moss_capsules"] = (Color.HSVToRGB(106f / 360f, tintSat, 0.5f), Try("-mosscapstint", 0.7f));
+                    t.sparserKinds = ks.ToArray();
+                    t.sparserBy = bs.ToArray();
+                    t.bio["liverwort_parasols"] = new Vector4(5, 0.04f, 0, Try("-mossliverbio", 0.9f));
+                    if (rich) t.groundSatByDistance = new Vector4(Try("-mosssatnear", 0.8f), t.groundSatByDistance.y, t.groundSatByDistance.z, t.groundSatByDistance.w);
+                    t.floorVary = Try("-mossfloorvary", 42f);   // (55 and 70 tried: its family spread unchanged, 13 degrees; as it was)
+                    // its touch as every other nest's, 1 (0.2 since k31, "subtle" then; the hub, 11-14, against blue's: the
+                    // net light a touch adds, touch_measure.py, 0.04 of the scene at 0.2, 0.05 at 1, blue 0.07)
+                    t.touchGain = Try("-mosstouch", 1f);
+                    // its accent (the hub, 11-14: a cool colour on what does not grow, its lamps, 0.5-1% of its pictures): its
+                    // spore stalks' glass lamps a cool blue (NestTheme.lampTint), their green glass shells and the plants as
+                    // they were
+                    t.lampTint = new Color(Try("-mosslampr", 0.45f), Try("-mosslampg", 0.62f), Try("-mosslampb", 1f), 1f);
+                }
             }
             return t;
         }
@@ -1598,6 +1905,17 @@ namespace AntGarden
 
         static NestTheme Amber(NestPalette.Recipe r)
         {
+            // (k30, the user, 11-13: "环境丰富度、环境亮度、素材交互亮度、本身发光都参考蓝色版本", "颜色不要混乱". Measured
+            // beside v15 (the hub's cal_1113): its picture 0.078 to v15's 0.053, its vivid share 2.9% to 1.0%, its family 10°
+            // to 23°: two thirds of a stop darker, its family a little wider (spread 1.8). Below, at its end, the rest.
+            // -amberk29c: as it was frozen on 11-05)
+            // (k30b: at exposure 0.65 its picture 0.040, darker than v15's 0.053, and dull: 0.95)
+            bool k30 = Game.Arg("-amberk29c") == null && Game.Arg("-amberk28") == null && Game.Arg("-amberk27h") == null;
+            // (k30c: its floor still the light of its picture, L 0.33 to v15's 0.29, and its plants dark against it, v15's
+            // light on them: its ground darker (below, at its end), a sixth of a stop up, its warm floor's lift less.
+            // -amberrecipe "knob=value,...": tried over these without a build)
+            // (at 1.1 its picture 0.048, its floor 0.29; at 1.2, 0.051 and 0.30, v15's 0.053 and 0.29, k30c)
+            if (k30) r = r.With("exposure=1.2,spread=1.8,groundLift=0.04").With(Game.Arg("-amberrecipe"));
             NestTheme t = Without(NestPalette.Apply(OrangeHand(), NestPalette.For(1, r)), "Petal", "Blossom", "Clover");
             t.gateGain = 0.5f;
             // none of its plants glowing in an accent: v15's accent glows turned with it, its violet to a teal green, and
@@ -1919,6 +2237,47 @@ namespace AntGarden
                 t.bio["slippery_jack"] = Vector4.zero;
                 t.bio["resin_stump"] = new Vector4(4, 0.02f, 0f, 0.8f);
             }
+            if (k30)
+            {
+                // (k30, the rest (above, at its start, its exposure and spread). Its floor darker than the rest of it: L 0.41 to
+                // v15's 0.29, the "土" of k26: its points and carpet dimmer, less of its texture's own pale sand)
+                t.groundGain *= 0.5f;   // (0.8 in k30b: its floor L 0.33, its picture 0.052)
+                t.groundTexMix = 0.3f;
+                // (its colours calmer, its vivid share 2.9% to about 1.5%: its grading less saturated; at -8 with its darker
+                // night 0.7% and its colourfulness 11 to v15's 17, dull, k30)
+                t.saturation -= 5f;
+                // (its family a little wider, 10° to about 15°, within its band, never off it: its tints' and own colours'
+                // bands opened a few degrees at both ends, still rust to gold)
+                t.tintBand = new Vector2(23f, 17f);
+                t.ownBand = new Vector2(21f, 17f);
+                // (what the ant brushes past lit as v15's are, now its light is two thirds of a stop nearer v15's: 0.45 and
+                // 0.6 were for its brighter night)
+                t.nearLift = 0.7f;
+                t.walkGain = 0.85f;
+                // (an antenna's touch as v15's: at its usual it added 0.23 of its picture's own light to v15's 0.19 (the hub's
+                // touch_measure, 11-13); its night darker by its camera alone dims its touch alike, but its floor darker and
+                // what it brushes past lighter lift it, about a fifth. -ambertouch N: tried against v15's)
+                // (k30c, measured: 0.16, 0.24, 0.30, 0.34 at 0, 0.35, 0.7 and 1, and what they add net of the two stills'
+                // flicker 0.04, 0.13, 0.19, 0.24 to v15's 0.07; its touched clump far larger than v15's, and at 0.13, v15's
+                // number, hardly seen to light: 0.2, about 0.21 and 0.09)
+                t.touchGain = Game.Arg("-ambertouch") is string aTouchArg && float.TryParse(aTouchArg, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float aTouch) ? aTouch : 0.2f;
+                // (more lights, toward v15's 232: its puffballs, whose hearts are its lamps, about twice as many, 71 to about
+                // 150; and five more of the world's kinds, 23 to 28, coloured into its band and without their kinds' markings:
+                // coral fungi, resin lumps, dry mushrooms up its banks, lantern pods, croziers)
+                t.labPlants = new[] { "tear_tree", "gumweed", "frond_a_feather", "puff_a_stalked", "curl_e_corkscrew", "curl_a_crozier", "larch_sapling", "resin_stump", "slippery_jack" };
+                t.sparserBy = new[] { 1.3f, 0.22f, 0.25f, 0.8f, 1f, 1.4f, 1.3f, 1.6f, 0.52f, 0.38f, 0.65f, 0.28f, 0.37f };   // (sparserKinds as in k29b; its puffballs 0.5 and larches 0.42 in k30: 89 lamps, 14 larch groves)
+                t.scatterPlants = new System.Collections.Generic.List<string>(t.scatterPlants) { "coral_fungus", "amber_resin", "dry_mushroom", "lantern_pods" }.ToArray();
+                foreach (var (kind, to, by, sat, gain) in new[] {
+                    ("coral_fungus", new Color(0.58f, 0.34f, 0.16f), 0.6f, 0.4f, 0.45f), ("amber_resin", new Color(0.62f, 0.36f, 0.14f), 0.5f, 0.6f, 0.55f),
+                    ("dry_mushroom", new Color(0.60f, 0.40f, 0.22f), 0.5f, 0.6f, 0.5f), ("lantern_pods", new Color(0.60f, 0.38f, 0.20f), 0.5f, 0.6f, 0.55f),
+                    ("curl_a_crozier", new Color(0.56f, 0.38f, 0.20f), 0.4f, 0.8f, 0.8f) })
+                {
+                    t.kindTint[kind] = (to, by);
+                    t.kindSat[kind] = sat;
+                    t.kindGain[kind] = gain;
+                    t.bio[kind] = Vector4.zero;
+                }
+            }
             // the ants in amber and honey, as v15's are in its own teal (leaning to the palette's turned colour, the
             // ants' own teal still showed through: grey-blue ants in a warm nest)
             t.antTint = new Color(0.95f, 0.62f, 0.30f, 0.85f);
@@ -1945,7 +2304,12 @@ namespace AntGarden
         // k6: its family 12°, still short of 18°: wider, 1.0, toward rust, grey ochre and charcoal; its walls' dark C 0.030,
         // calmer, 0.55. k8: its vines charred near black, its picture a little darker than v15's, 0.030: a tenth of a stop
         // up, 0.7)
-        public static readonly NestPalette.Recipe KilnRecipe = new NestPalette.Recipe { spread = 1f, exposure = 0.7f, hueNudge = 6f, highChroma = 1.3f, baseChroma = 0.55f, accentShare = 1.8f };   // (0.8: its dust halved in k9, 0.031; 1.0: its floor redder and darker in k12, 0.028; k15: 0.7, its ground brighter instead (KilnTuned's groundGain; the recipe's groundGain and groundLift act on warm worlds only, yellow to green, nothing here, k15b): the user, 10-29, "我要提亮环境，是指整个环境提亮，而不是把远处的点提亮")
+        // (k22, 11-13: toward the blue forest's brightness and family, the hub's calibration: brightness 0.037 against its
+        // 0.053, highlights 0.65 against 0.78, chroma over 0.10 4.8% against 1.0%, family spread 7° against 23°: more exposure,
+        // its colours spread further, its middle and highlights less vivid. -kilnk22 0: k21e's)
+        public static readonly NestPalette.Recipe KilnRecipe = Game.Arg("-kilnk22") != "0"
+            ? new NestPalette.Recipe { spread = 1.4f, exposure = 1.0f, hueNudge = 6f, highChroma = 1.0f, midChroma = 0.85f, baseChroma = 0.55f, accentShare = 1.8f }
+            : new NestPalette.Recipe { spread = 1f, exposure = 0.7f, hueNudge = 6f, highChroma = 1.3f, baseChroma = 0.55f, accentShare = 1.8f };   // (0.8: its dust halved in k9, 0.031; 1.0: its floor redder and darker in k12, 0.028; k15: 0.7, its ground brighter instead (KilnTuned's groundGain; the recipe's groundGain and groundLift act on warm worlds only, yellow to green, nothing here, k15b): the user, 10-29, "我要提亮环境，是指整个环境提亮，而不是把远处的点提亮")
         static NestTheme kilnTrial;
         // (no fresh green on burnt ground, no petals, no snail shells, no pink toadstools, feathers or crystal grit (k2: the
         // floor's small mushrooms took the palette's pale pink), no fallen leaves or seeds (k1 content review: big pink-
@@ -2328,6 +2692,88 @@ namespace AntGarden
                         }.ToArray();
                         t.kindRigidTint ??= new System.Collections.Generic.Dictionary<string, float>();
                         t.kindRigidTint["gallery_stump"] = 0.3f;
+                    }
+                    // k22 (the user, 11-13, via the hub: 「环境丰富度、环境亮度、素材交互亮度、本身发光都参考蓝色版本」 and
+                    // 「颜色不要混乱」; the hub's 11-13 calibration against the blue forest: lamps 48 against 232, kinds 23 against
+                    // 38, its loud pixels the exit's arc, its cups' red insides and its borrowed kinds): brighter and its family
+                    // wider (KilnRecipe); less loud (its gate, its cups, its borrowed kinds' colours muted and spread from wine to
+                    // rust, none past 20°, where gold begins); more lights of its own (its spore stalks' heads glass lanterns
+                    // with an ember inside, as the blue forest's are; more puffballs, an ember in each heart); and six more of
+                    // the shared library's kinds (five croziers, the first fronds after a fire, and lantern puffballs).
+                    // Checks: -kilnk22 0 (k21e)
+                    if (Game.Arg("-kilnk22") != "0")
+                    {
+                        t.gateGain = 0.04f;   // (0.15: the exit's arc the loudest thing in its views, k21d; 0.08 in k22, still over 0.10 chroma: dimmer is calmer)
+                        // (its lit cliffs' own red the rest of its loud pixels, k22: its terrain a little calmer near, more far off)
+                        t.groundSatByDistance = new Vector4(0.65f, 0.45f, 5f, 15f);   // (0.8 / 0.55 in k22b-k22c)
+                        t.glassKinds = new[] { "spore_stalk" };
+                        var lab = new System.Collections.Generic.List<string>(t.labPlants);
+                        int labBefore = lab.Count;
+                        string[] curls = { "curl_a_crozier", "curl_b_double", "curl_c_hook", "curl_d_cluster", "curl_e_corkscrew", "puff_b_lantern" };
+                        lab.AddRange(curls);
+                        float denser = Mathf.Pow((float)lab.Count / labBefore, 0.75f);   // (each lab kind sparser by (n/3)^0.75, Game: its others as many as before)
+                        var sk2 = new System.Collections.Generic.List<string>(t.sparserKinds);
+                        var sb2 = new System.Collections.Generic.List<float>(t.sparserBy);
+                        foreach (string k in t.labPlants)
+                        {
+                            int i = sk2.IndexOf(k);
+                            if (i < 0) { sk2.Add(k); sb2.Add(1f / denser); }
+                            else sb2[i] /= denser;
+                        }
+                        foreach (string k in curls) { sk2.Add(k); sb2.Add(k == "puff_b_lantern" ? 0.8f : 0.9f); }   // (1.2 and 1.5 in k22: one to six of each, curl_a_crozier none)
+                        sb2[sk2.IndexOf("puff_a_stalked")] *= 0.8f;   // (its puffballs a little denser: the embers in their hearts its lamps)
+                        t.labPlants = lab.ToArray();
+                        t.sparserKinds = sk2.ToArray();
+                        t.sparserBy = sb2.ToArray();
+                        foreach (var kt in new (string kind, Color to, float by)[]
+                        {
+                            ("coral_b_branching", new Color(0.42f, 0.15f, 0.17f), 0.85f),   // (wine)
+                            ("jelly_fungus", new Color(0.40f, 0.14f, 0.16f), 0.85f),
+                            ("curl_d_cluster", new Color(0.42f, 0.16f, 0.16f), 0.8f),
+                            ("puff_b_lantern", new Color(0.44f, 0.17f, 0.15f), 0.85f),
+                            ("anemone_fungus", new Color(0.44f, 0.15f, 0.13f), 0.6f),       // (red-brown)
+                            ("curl_b_double", new Color(0.44f, 0.18f, 0.16f), 0.8f),
+                            ("puff_a_stalked", new Color(0.44f, 0.20f, 0.15f), 0.85f),
+                            ("spore_stalk", new Color(0.44f, 0.22f, 0.16f), 0.8f),
+                            ("curl_e_corkscrew", new Color(0.45f, 0.22f, 0.16f), 0.8f),
+                            ("curl_a_crozier", new Color(0.46f, 0.24f, 0.17f), 0.8f),      // (rust)
+                            ("cup_fungus", new Color(0.42f, 0.24f, 0.18f), 0.7f),
+                            ("coral_fungus", new Color(0.46f, 0.25f, 0.17f), 0.8f),
+                            ("curl_c_hook", new Color(0.46f, 0.27f, 0.18f), 0.8f),
+                            ("bracket_shelf", new Color(0.44f, 0.27f, 0.19f), 0.7f),        // (toward umber)
+                            ("frond_a_feather", new Color(0.46f, 0.28f, 0.19f), 0.75f),
+                            ("dry_mushroom", new Color(0.47f, 0.29f, 0.20f), 0.7f),
+                        })
+                            t.kindTint[kt.kind] = (kt.to, kt.by);
+                        foreach (string k in curls) t.kindMark[k] = deepEmber;
+                        // (its croziers a speckled grey-brown in k22, their own light pale: more of its colour, darker, their light less)
+                        foreach (string k in curls) { t.kindTint[k] = (t.kindTint[k].to, 0.92f); t.kindGain[k] = 0.8f; t.kindGlow[k] = 0.5f; }
+                        t.kindGlow["spore_stalk"] = 0.3f;   // (its glass lanterns' heads a bright orange at its way in, k22)
+                        // (the hub, 00:20: its loud pixels toward 2-2.5%, the gate's arc, its lit cliffs and its cups' rims first; its
+                        // highlights up a little without more colour: its cups' beaded rims glow less, its puffballs' hearts a little more)
+                        t.bio["ember_cups"] = new Vector4(4, 0.02f, 0, 0.35f);   // (0.5 since k21d, 1 before)
+                        t.heartLampGain = 0.9f;   // (1.3 in k22b: two great white starbursts by its way out)
+                        t.archColour = new Color(0.46f, 0.31f, 0.26f, 1f);   // (its threadHalo, an ember, the arch the loudest thing in its views whatever gateGain, k21d-k22b)
+                        t.kindTint["puff_a_stalked"] = (new Color(0.44f, 0.24f, 0.20f), 0.85f);   // (its balls a loud red-orange close up, k22b)
+                        t.kindGain["puff_a_stalked"] = 0.4f;
+                        // (an antenna's touch: its touchables were its relics and its cups and morels, small or lit only in their parts
+                        // (part 0.12), the touch 0.10-0.13 of its scene, flareWhite or not, k22-k22b; the blue forest's lights a
+                        // big plant whole. Its big borrowed kinds touchable too: a glow part of nothing (amount and red 0) makes a
+                        // kind touchable, SolidThings.GlowingPlants, and changes nothing of its look)
+                        string[] touchBig = { "puff_a_stalked", "frond_a_feather", "spore_stalk", "coral_b_branching", "coral_fungus", "curl_a_crozier", "curl_b_double", "curl_c_hook", "curl_d_cluster", "curl_e_corkscrew", "puff_b_lantern" };
+                        var gp = new System.Collections.Generic.List<GlowPart>(t.glowParts);
+                        foreach (string k in touchBig) gp.Add(new GlowPart { plant = k, from = 0f, to = 1.05f, lumMin = 9f, amount = 0f, red = 0f });
+                        t.glowParts = gp.ToArray();
+                        var tp = new System.Collections.Generic.List<string>(t.touchParts);
+                        tp.AddRange(touchBig);
+                        t.touchParts = tp.ToArray();
+                        t.kindSat["ember_cups"] = 0.75f;   // (their red insides, with the gate, most of its loud pixels, k21d)
+                        t.kindSat["fire_moss"] = 0.6f;
+                        // (and an antenna's touch lights it as strongly against its scene as the blue forest's: the hub's touch check,
+                        // 11-13, the light a touch adds 0.12 of the kiln's scene against the blue forest's 0.19, its brightest touched
+                        // points 0.76 against 0.89; -kilntouch tries another without a build)
+                        t.touchGain = Game.Arg("-kilntouch") is string kTouchArg && float.TryParse(kTouchArg, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float kTouch) ? kTouch : 1.8f;
+                        t.flareWhite = Game.Arg("-kilnflare") is string kFlareArg && float.TryParse(kFlareArg, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float kFlare) ? kFlare : 1.5f;   // (k22b: touchGain alone stopped at 0.13 of its scene, 1.8 and 2.4 alike)
                     }
                 }
             }

@@ -307,6 +307,15 @@ namespace AntGarden
             yield return Press(GamepadButton.Select);
             Check("view_brings_the_controls_back", Visible("Controls"), "");
             yield return Until(() => Up(2), 4f);
+            yield return Still("教程_2b_第一人称");
+            yield return Press(GamepadButton.RightStick);   // (12-05) into the ant's eyes ...
+            yield return Hold(new GamepadState(), 0.6f);
+            Check("r3_first_person", CameraRig.FirstPerson && !ant.Visible, "");
+            yield return Still("教程_2b_第一人称_眼睛");
+            yield return Press(GamepadButton.RightStick);   // ... and back behind it
+            yield return Until(() => tut.Done, 2f);
+            Check("r3_back_ticks_it", tut.Done && !CameraRig.FirstPerson && ant.Visible, tut.Words);
+            yield return Until(() => Up(3), 4f);
             Ahead(Nearest());   // facing along the way again
             yield return Hold(new GamepadState(), 0.8f);
             yield return Still("教程_3_快爬");
@@ -325,28 +334,28 @@ namespace AntGarden
             yield return HoldUntil(new GamepadState { leftStick = new Vector2(0f, 1f), rightTrigger = 1f }, () => tut.Done, 6f);
             Check("rt_ticks_it", tut.Done, $"sprinting {ant.sprinting}");
             yield return Hold(new GamepadState(), 1f);   // stops
-            yield return Until(() => Up(3), 4f);
+            yield return Until(() => Up(4), 4f);
             Check("pad_named_again", tut.Words.Contains("B"), tut.Words);
             yield return Until(() => ant.speed < 0.1f, 3f);
             yield return Still("教程_4_触角");
             yield return Press(GamepadButton.East);
             yield return Until(() => tut.Done, 2f);
             Check("b_ticks_it", tut.Done, $"talking {ant.Talking}");
-            yield return Until(() => Up(4), 4f);
+            yield return Until(() => Up(5), 4f);
             yield return Still("教程_5_地图");
             yield return Press(GamepadButton.North);
-            yield return Until(() => Up(5), 4f);
-            Check("y_ticks_it", game.bigmap.IsOpen && tut.StepShown == 5, "");
+            yield return Until(() => Up(6), 4f);
+            Check("y_ticks_it", game.bigmap.IsOpen && tut.StepShown == 6, "");
             yield return Still("教程_6_关地图");
             yield return Press(GamepadButton.East);
-            yield return Until(() => Up(6), 4f);
-            Check("b_closed_it", !game.bigmap.IsOpen && tut.StepShown == 6, "");
+            yield return Until(() => Up(7), 4f);
+            Check("b_closed_it", !game.bigmap.IsOpen && tut.StepShown == 7, "");
             yield return Still("教程_7_换语言");
             yield return Press(GamepadButton.West);
             Check("x_switches_to_english", Loc.En, "");
             yield return Until(() => tut.Done, 1f);
             yield return Still("英文_教程_7_换语言_完成");
-            yield return Until(() => Up(7), 4f);
+            yield return Until(() => Up(8), 4f);
             Check("hand_over_in_english", tut.Words.Contains("Follow"), tut.Words);
             yield return Still("英文_教程_8_跟着光");
             yield return Until(() => tut.Finished, 10f);

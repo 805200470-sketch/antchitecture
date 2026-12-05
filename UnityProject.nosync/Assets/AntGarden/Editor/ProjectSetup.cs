@@ -21,7 +21,7 @@ namespace AntGarden.EditorTools
         public static void Run()
         {
             PlayerSettings.companyName = "UCL DFPI";
-            PlayerSettings.productName = "Ant Garden";
+            PlayerSettings.productName = "antchitecture";   // (12-05, the user: everything is called antchitecture)
             PlayerSettings.colorSpace = ColorSpace.Linear;
             PlayerSettings.SplashScreen.show = false; // allowed by the Pro / Student licence
             PlayerSettings.SplashScreen.showUnityLogo = false;

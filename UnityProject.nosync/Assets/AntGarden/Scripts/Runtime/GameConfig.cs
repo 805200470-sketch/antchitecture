@@ -398,6 +398,8 @@ namespace AntGarden
         public float mouseSensitivity = 1f;
         public float padTurnSpeed = 2.4f;    // right stick fully over: radians a second round the ant
         public float padPitchSpeed = 1.3f;   // ... and up / down
+        public float eyeHeight = 0.34f;      // first person (V, or the right stick pressed in): the eyes above the feet, as the headset's
+        public float eyeFov = 66f;           // ... and its field of view (vertical, degrees)
         public float slideRate = 10f;        // how quickly the camera slides along a canyon wall it meets (1/s)
         public float followSmooth = 12f;     // how closely the camera keeps up with its ideal spot (1/s)
         public float zoomInRate = 10f;       // how fast the boom shortens when something gets in the way (1/s)

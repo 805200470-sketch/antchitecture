@@ -85,6 +85,19 @@ namespace AntGarden
                         foreach (Subject o in subjects) if ((o.floor - floor).sqrMagnitude < StudioGap * StudioGap * 0.25f) clear = false;
                         if (clear) break;
                     }
+                    // (-ttspread, the hub's particle model catalogue, 11-06: many plants in one run. Along a short or winding
+                    // way the spots above can fall close together and the plants see each other, so each takes the spot on
+                    // the way farthest from all those taken before it. Nothing without -ttspread.)
+                    if (Game.Arg("-ttspread") != null && subjects.Count > 0)
+                    {
+                        float bestD = -1f;
+                        for (int t = 0; t < track.Count; t += 2)
+                        {
+                            float dmin = float.MaxValue;
+                            foreach (Subject o in subjects) dmin = Mathf.Min(dmin, (o.floor - track[t]).sqrMagnitude);
+                            if (dmin > bestD) { bestD = dmin; floor = track[t]; }
+                        }
+                    }
                 }
                 GameObject go = Object.Instantiate(plant.prefab, new Vector3(floor.x + StudioSide, studio.y, floor.y), Quaternion.identity, root);
                 go.name = "Turntable_" + kind;

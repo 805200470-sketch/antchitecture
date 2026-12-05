@@ -6,8 +6,8 @@ namespace AntGarden
     /// <summary>
     /// The tutorial at the start (教程指引, 11-03): one short instruction at a time, top centre, naming what the player holds
     /// (the pad's sticks and buttons when the pad was used last, the keys otherwise), in both languages and written again the
-    /// moment either changes. Each step moves on when the player does it: crawl (left stick), look round (right stick), run
-    /// (RT), reach out with the antennae (B), open the map (Y) and close it (B), switch 中文 / English (X; skipped when it was
+    /// moment either changes. Each step moves on when the player does it: crawl (left stick), look round (right stick), through
+    /// the ant's own eyes and back (the right stick pressed in, or V; 12-05), run (RT), reach out with the antennae (B), open the map (Y) and close it (B), switch 中文 / English (X; skipped when it was
     /// switched already); then a last line hands over to the nest's chapter, whose card and goal wait until then
     /// (LabNest.Hold): follow the light, which leads on to the next nest. Once a session: not again in the next nest. Holding
     /// ☰ (H on the keyboard) for a second skips it; a short press still opens or closes the help. Off in every capture, check
@@ -18,10 +18,10 @@ namespace AntGarden
     [DefaultExecutionOrder(50)]   // after Game.Update: this frame's input has been acted on
     public class Tutorial : MonoBehaviour
     {
-        enum Step { Move, Look, Run, Antennae, OpenMap, CloseMap, Language, Follow }
+        enum Step { Move, Look, Eyes, Run, Antennae, OpenMap, CloseMap, Language, Follow }
         enum Phase { Wait, In, Show, Done, Out }
 
-        const int Taught = 7;              // the steps that teach a control (Follow only hands over)
+        const int Taught = 8;              // the steps that teach a control (Follow only hands over)
         const float StartDelay = 3f;       // the nest's banner first (gone at 2.8 s)
         const float FadeIn = 0.35f, Ticked = 0.9f, FadeOut = 0.3f, SkipHold = 1f, FollowFor = 5f;
         const string KeyColour = "<color=#e9d7a8>";   // as the pad's controls name their buttons (Hud.SetControlsVisible)
@@ -44,6 +44,7 @@ namespace AntGarden
         float lastYaw, lastPitch;
         bool lastTalking, lastEn;
         int toggles, togglesAtStep;
+        bool sawEyes;   // the Eyes step: first person was on (it is done when it is off again)
         string shownKey;   // what the labels show (step, tick, language, device): written again only when that changes
 
         RectTransform panel;
@@ -51,7 +52,7 @@ namespace AntGarden
         Text line, sub;
         CanvasGroup group;
 
-        /// <summary>Checks: the step on screen (0 crawl … 6 language, 7 the hand-over), fully in view or ticked off, its words.</summary>
+        /// <summary>Checks: the step on screen (0 crawl … 7 language, 8 the hand-over), fully in view or ticked off, its words.</summary>
         public int StepShown => (int)step;
         public bool Showing => phase == Phase.Show;
         public bool Done => phase == Phase.Done;
@@ -192,6 +193,7 @@ namespace AntGarden
             lastPitch = game.rig.pitch;
             lastTalking = game.player.Talking;
             togglesAtStep = toggles;
+            sawEyes = false;
             Debug.Log($"[AntGarden] tutorial: step {(int)s + 1} {s}");
         }
 
@@ -237,12 +239,14 @@ namespace AntGarden
             lastYaw = game.rig.yaw;
             lastPitch = game.rig.pitch;
             if (ant.sprinting) ran += dt;
+            if (CameraRig.FirstPerson) sawEyes = true;
             bool reached = ant.Talking && !lastTalking;
             lastTalking = ant.Talking;
             switch (step)
             {
                 case Step.Move: return walked >= 1.8f;
                 case Step.Look: return turned >= 80f;
+                case Step.Eyes: return sawEyes && !CameraRig.FirstPerson;
                 case Step.Run: return ran >= 0.8f;
                 case Step.Antennae: return reached;
                 case Step.OpenMap: return game.bigmap.IsOpen;
@@ -265,6 +269,9 @@ namespace AntGarden
                 case Step.Look:
                     return pad ? Loc.T($"推 {K("右摇杆")}，看看四周", $"Push the {K("right stick")} to look around")
                                : Loc.T($"按住 {K("鼠标左键")} 拖动，看看四周", $"Drag with the {K("left mouse button")} to look around");
+                case Step.Eyes:
+                    return pad ? Loc.T($"按下 {K("右摇杆")}，用蚂蚁的眼睛看；再按一次，回到它身后", $"Press the {K("right stick")} in to see through the ant's eyes; press it again to step back")
+                               : Loc.T($"按 {K("V")}，用蚂蚁的眼睛看；再按一次，回到它身后", $"Press {K("V")} to see through the ant's eyes; press it again to step back");
                 case Step.Run:
                     return pad ? Loc.T($"边爬边按住 {K("RT")}，爬得更快", $"Hold {K("RT")} as you crawl to go faster")
                                : Loc.T($"边爬边按住 {K("Shift")}，爬得更快", $"Hold {K("Shift")} as you crawl to go faster");

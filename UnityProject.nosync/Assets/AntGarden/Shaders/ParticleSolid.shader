@@ -58,6 +58,7 @@ Shader "AntGarden/ParticleSolid"
             float4 _ThingNear;                          // the things' and vines' ranked splats: all within x of the camera, y of them further
             float _FlareCount;                          // plants an antenna has lit: where, and how far / high / bright
             float4 _Flares[16], _FlareInfo[16];
+            float _FlareWhite;                          // and how much warm white a touch adds with its own colour (NestTheme.flareWhite; 0: none)
             float4 _RimColor;                           // the thin silvery light along every form's outline
             float4 _GlintColor;                         // a few splats catch the light now and then
             float4 _WalkTrail[16];                      // where the ant has just been (xz) and when (w, as _Time.y)
@@ -319,6 +320,10 @@ Shader "AntGarden/ParticleSolid"
                 if (_WalkLit > 0 && above > 0.05) flare = max(flare, walk * _WalkLit);
                 flare *= part;
                 lit = lit * (1 + 3 * flare) + flare * albedo * (0.6 + 2.5 * glow) * float3(0.95, 1.0, 1.05);
+                // (and a warm white with it, as far as its nest wants: in a red world the light a touch adds is red, which the tone
+                // mapping holds near lightness 0.75 however strong, the kiln's 11-13; NestTheme.flareWhite, 0 everywhere else)
+                // (a dark thing too: charred wood touched glows as embers would; the kiln's touched trunk, k22c)
+                lit += flare * _FlareWhite * (0.12 + dot(albedo, float3(0.2126, 0.7152, 0.0722))) * (0.6 + 2.5 * glow) * float3(1.0, 0.86, 0.72);
                 // each splat a little lighter or darker than its neighbours, as the points of a capture are
                 o.col = lit * _Gain * (0.88 + 0.24 * Hash(pid + 999u));
                 // (11-04) a little calmer further off, never more vivid than near (SolidThings: _SolidCalm); where the nest's own far

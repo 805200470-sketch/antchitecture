@@ -13,5 +13,7 @@ grep -v '^-out:\|^-refout:\|\.cs"\?$' "$RSP" | sed 's#Library/Bee/artifacts/[^"]
 echo "-out:\"$T/check.dll\"" >> "$T/check.rsp"
 find Assets/AntGarden/Scripts/Runtime -name "*.cs" | sed 's/.*/"&"/' >> "$T/check.rsp"
 "$U/NetCoreRuntime/dotnet" "$U/DotNetSdkRoslyn/csc.dll" /nostdlib+ /noconfig @"$T/check.rsp" 2>&1 | grep -E " error " | head -20
-[[ -f "$T/check.dll" ]] && echo "compile_check: ok" || echo "compile_check: FAILED"
+# (11-14) the exit code says it too, so `compile_check.sh || exit` stops a script; it was always 0 (the moss session)
+st=0; [[ -f "$T/check.dll" ]] && echo "compile_check: ok" || { echo "compile_check: FAILED"; st=1; }
 mv "$T" "$T.done" 2>/dev/null
+exit $st

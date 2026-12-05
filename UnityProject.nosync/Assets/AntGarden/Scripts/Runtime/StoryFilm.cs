@@ -306,22 +306,157 @@ namespace AntGarden
             float tilt = Mathf.Min(high * 0.4f, 55f);
             float lHigh = Mathf.Log(high), lTilt = Mathf.Log(tilt), lEnd = Mathf.Log(endDist);
             float side = 0f;   // the turn round the ant from behind it that the tilt starts from (chosen below)
-            (Vector3, Quaternion) Pose(float s)
+            // soft (11-19, the user's main shot: at 7 s "镜头突然换方向", at 9 s "跳了一下"): the plan's turn runs on, slower,
+            // into the tilt instead of stopping where the tilt starts at full speed, and the tilt eases in; the way round
+            // is still chosen on the path as it was, so the shot keeps its start, its end and its side
+            bool soft = false;
+            (Vector3 pos, Vector3 look, Vector3 up, float ground) Raw(float s)
             {
                 float ld = Mathf.Lerp(lHigh, lEnd, s), dist = Mathf.Exp(ld);
                 Vector3 look = Vector3.Lerp(centre, endLook, Smoother(Mathf.InverseLerp(high, tilt * 0.9f, dist)));
-                float yawDeg = ld > lTilt
-                    ? Mathf.LerpAngle(180f, endYaw * Mathf.Rad2Deg + side, Smoother(Mathf.InverseLerp(lHigh - 0.1f * (lHigh - lTilt), lTilt, ld)))
-                    : endYaw * Mathf.Rad2Deg + side * (1f - Smoother(Mathf.InverseLerp(lTilt, lEnd + 0.15f * (lTilt - lEnd), ld)));
+                float spinFrom = soft ? lHigh - 0.02f * (lHigh - lEnd) : lHigh - 0.1f * (lHigh - lTilt);
+                float spinTo = soft ? lTilt - 0.3f * (lTilt - lEnd) : lTilt;
+                float spun = Smoother(Mathf.InverseLerp(spinFrom, spinTo, ld));
+                float unwound = Smoother(Mathf.InverseLerp(lTilt, lEnd + 0.15f * (lTilt - lEnd), ld));
+                // (not soft: as before, the turn done at the tilt, then the side unwound below it)
+                float yawDeg = Mathf.LerpAngle(180f, endYaw * Mathf.Rad2Deg + side, spun) - side * unwound;
                 float yaw = yawDeg * Mathf.Deg2Rad;
                 float x = Mathf.InverseLerp(lTilt, lEnd, ld);
-                float pitch = Mathf.Lerp(Mathf.PI / 2f, endPitch, 1f - Mathf.Pow(1f - x, 2.5f));
+                float tilted = 1f - Mathf.Pow(1f - x, 2.5f);
+                if (soft) tilted *= Smoother(Mathf.Clamp01(x / 0.35f));   // (it set off at full speed)
+                float pitch = Mathf.Lerp(Mathf.PI / 2f, endPitch, tilted);
                 var horiz = new Vector3(Mathf.Sin(yaw), 0f, Mathf.Cos(yaw));
                 Vector3 pos = look + (horiz * Mathf.Cos(pitch) + Vector3.up * Mathf.Sin(pitch)) * dist;
-                float ground = game.world.Height(pos.x, pos.z) + 0.3f;
-                if (s < 1f && pos.y < ground) pos.y = ground;
                 Vector3 up = Vector3.up * Mathf.Cos(pitch) - horiz * Mathf.Sin(pitch);
+                return (pos, look, up, game.world.Height(pos.x, pos.z) + 0.3f);
+            }
+            (Vector3, Quaternion) Pose(float s)
+            {
+                var (pos, look, up, ground) = Raw(s);
+                if (s < 1f && pos.y < ground) pos.y = ground;
                 return (pos, Quaternion.LookRotation(look - pos, up));
+            }
+            // the filmed path: soft, eased a little, and over the ground raised early and let down late (held to the ground
+            // frame by frame, it was thrown up a bank in one frame and bounced: "跳了一下"); pinned at both ends, the plan's
+            // frame (where the line drawing lies) and the camera as in play
+            float raisedBy = 0f, leanedBy = 0f;
+            Vector3[] SoftPath(int n, List<(Vector3 foot, float r, float h)> plants, out Quaternion[] turns)
+            {
+                soft = true;
+                var pos = new Vector3[n + 1];
+                var look = new Vector3[n + 1];
+                var up = new Vector3[n + 1];
+                for (int k = 0; k <= n; k++)
+                {
+                    var (p, l, u, _) = Raw(Smoother(k / (float)n));
+                    pos[k] = p; look[k] = l; up[k] = u;
+                }
+                soft = false;
+                pos = Eased(pos, 5f);
+                look = Eased(look, 5f);
+                up = Eased(up, 5f);
+                // clear of the tall plants on the way down, before the last of it (there the camera comes to stand as in
+                // play): passing within the lens's reach, a big plant at the frame's edge was cleared away in four frames
+                // ("跳了一下"); leaning away from it early and coming back late, it passes by whole
+                const float keep = 1.6f, most = 2.5f;   // (beyond the lens's reach while up in the air: Crane's lens)
+                var off = new Vector3[n + 1];
+                for (int pass = 0; pass < 6; pass++)
+                {
+                    var need = new Vector3[n + 1];
+                    bool any = false;
+                    for (int k = 0; k <= n; k++)
+                    {
+                        // only up in the air: low down the camera comes to stand as in play, and what is small there clears
+                        float w = Smoother(Mathf.InverseLerp(6f, 10f, Mathf.Exp(Mathf.Lerp(lHigh, lEnd, Smoother(k / (float)n)))));
+                        if (w <= 0f) continue;
+                        Vector3 c = pos[k] + off[k];
+                        foreach (var (foot, r, h) in plants)
+                        {
+                            if (h < 3f) continue;
+                            Vector3 d = c - new Vector3(foot.x, Mathf.Clamp(c.y, foot.y, foot.y + h), foot.z);
+                            float gap = d.magnitude - r;
+                            if (gap >= keep) continue;
+                            need[k] += (d.sqrMagnitude > 1e-6f ? d.normalized : Vector3.up) * ((keep - gap) * w);
+                            any = true;
+                        }
+                    }
+                    if (!any) break;
+                    // the whole lean eased each time (clamped frame by frame, it stopped the camera dead at 9.6 s)
+                    for (int k = 0; k <= n; k++) off[k] += need[k];
+                    off = Eased(Eased(off, 12f), 12f);
+                }
+                float top = 0f;
+                foreach (Vector3 o in off) top = Mathf.Max(top, o.magnitude);
+                if (top > most) for (int k = 0; k <= n; k++) off[k] *= most / top;
+                for (int k = 0; k <= n; k++) { pos[k] += off[k]; leanedBy = Mathf.Max(leanedBy, off[k].magnitude); }
+                // (for checks: the path and the plants it passes, S28_path_<nest>.json)
+                var js = new System.Text.StringBuilder("{\n\"frames\": [\n");
+                for (int k = 0; k <= n; k++)
+                {
+                    float gap = 999f; int near = -1;
+                    for (int q = 0; q < plants.Count; q++)
+                    {
+                        var (foot, r, h) = plants[q];
+                        float g = (pos[k] - new Vector3(foot.x, Mathf.Clamp(pos[k].y, foot.y, foot.y + h), foot.z)).magnitude - r;
+                        if (g < gap) { gap = g; near = q; }
+                    }
+                    js.Append(string.Format(System.Globalization.CultureInfo.InvariantCulture, "  [{0}, {1:F3}, {2:F3}, {3:F3}, {4:F3}, {5:F3}, {6}]{7}\n",
+                        k, pos[k].x, pos[k].y, pos[k].z, gap, off[k].magnitude, near, k < n ? "," : ""));
+                }
+                js.Append("],\n\"plants\": [\n");
+                for (int q = 0; q < plants.Count; q++)
+                    js.Append(string.Format(System.Globalization.CultureInfo.InvariantCulture, "  [{0:F2}, {1:F2}, {2:F2}, {3:F2}, {4:F2}]{5}\n",
+                        plants[q].foot.x, plants[q].foot.y, plants[q].foot.z, plants[q].r, plants[q].h, q < plants.Count - 1 ? "," : ""));
+                js.Append("]\n}\n");
+                File.WriteAllText(Path.Combine(root, $"S28_path_{Nest()}.json"), js.ToString());
+                var under = new float[n + 1];
+                for (int k = 0; k < n; k++) under[k] = Mathf.Max(0f, game.world.Height(pos[k].x, pos[k].z) + 0.3f - pos[k].y);
+                float[] raise = Spread(under, 12, 5f);
+                turns = new Quaternion[n + 1];
+                for (int k = 0; k <= n; k++)
+                {
+                    if (k < n) { pos[k].y += raise[k]; raisedBy = Mathf.Max(raisedBy, raise[k]); }
+                    turns[k] = Quaternion.LookRotation(look[k] - pos[k], up[k]);
+                }
+                return pos;
+            }
+            Vector3[] Eased(Vector3[] a, float sigma)
+            {
+                int n = a.Length, r = Mathf.CeilToInt(sigma * 3f);
+                var o = new Vector3[n];
+                for (int k = 0; k < n; k++)
+                {
+                    Vector3 sum = Vector3.zero;
+                    float ws = 0f;
+                    for (int j = Mathf.Max(0, k - r); j <= Mathf.Min(n - 1, k + r); j++)
+                    {
+                        float w = Mathf.Exp(-0.5f * (j - k) * (j - k) / (sigma * sigma));
+                        sum += a[j] * w;
+                        ws += w;
+                    }
+                    o[k] = Vector3.Lerp(a[k], sum / ws, Smoother(Mathf.Clamp01(Mathf.Min(k, n - 1 - k) / (2f * sigma))));
+                }
+                return o;
+            }
+            float[] Spread(float[] v, int reach, float sigma)
+            {
+                int n = v.Length, r = Mathf.CeilToInt(sigma * 3f);
+                var d = new float[n];
+                for (int k = 0; k < n; k++)
+                    for (int j = Mathf.Max(0, k - reach); j <= Mathf.Min(n - 1, k + reach); j++) d[k] = Mathf.Max(d[k], v[j]);
+                var o = new float[n];
+                for (int k = 0; k < n; k++)
+                {
+                    float sum = 0f, ws = 0f;
+                    for (int j = Mathf.Max(0, k - r); j <= Mathf.Min(n - 1, k + r); j++)
+                    {
+                        float w = Mathf.Exp(-0.5f * (j - k) * (j - k) / (sigma * sigma));
+                        sum += d[j] * w;
+                        ws += w;
+                    }
+                    o[k] = Mathf.Max(sum / ws, v[k]);
+                }
+                return o;
             }
 
             // how it comes down: of two tilts (late: straight down to about 18 above the ant, then the arc, as long a plan as
@@ -360,6 +495,8 @@ namespace AntGarden
             yield return null;
             WritePlan(game, reg, cam, floorY);
             int craneN = 9 * Fps, holdN = Mathf.RoundToInt(0.4f * Fps), walkN = Mathf.RoundToInt(3.6f * Fps);
+            Vector3[] path = SoftPath(craneN, tall, out Quaternion[] turns);
+            Debug.Log($"[AntGarden] story film: crane {Nest()} path eased (leaning off tall plants by up to {leanedBy:F2}, raised over the ground by up to {raisedBy:F2})");
             List<Vector2> t = game.LabNest.Track;
             int i = PointAlong(t, 0.8f);
             float lensAtEnd = game.rig.lensClear, lClose = Mathf.Log(6f);
@@ -368,14 +505,14 @@ namespace AntGarden
                 if (k <= craneN)
                 {
                     float s = Smoother(k / (float)craneN);
-                    var (p, r) = Pose(s);
-                    cam.transform.SetPositionAndRotation(p, r);
+                    cam.transform.SetPositionAndRotation(path[k], turns[k]);
                     float ld = Mathf.Lerp(lHigh, lEnd, s);
                     // the night lifted while high (as SceneShots' view from above), the nest's own by mid-way down
                     Lift(0.8f * Smoother(Mathf.InverseLerp(lMid, lHigh, ld)));
                     // low among the plants, what stands right at the lens clears (as the steady camera does in play), handing
                     // over to the camera's own at the end
-                    float lens = ld > lMid ? 0f : ld > lClose ? Smoother(Mathf.InverseLerp(lMid, lMid - 0.4f, ld)) : Mathf.Lerp(1f, lensAtEnd, Smoother(Mathf.InverseLerp(lClose, lEnd, ld)));
+                    // (11-19: from 10 down only; cleared from high up, a big plant passing the frame's edge went in four frames)
+                    float lens = ld > lClose ? Smoother(Mathf.InverseLerp(Mathf.Log(10f), lClose, ld)) : Mathf.Lerp(1f, lensAtEnd, Smoother(Mathf.InverseLerp(lClose, lEnd, ld)));
                     Shader.SetGlobalVector("_LensClear", new Vector4(lens, 0f, 0f, 0f));
                 }
                 if (k == craneN + holdN) { cam.transform.SetPositionAndRotation(endPos, endRot); game.rig.manual = false; }   // the camera as in play from here

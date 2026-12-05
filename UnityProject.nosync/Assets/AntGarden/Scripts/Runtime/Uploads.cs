@@ -29,7 +29,8 @@ namespace AntGarden
         class Entry
         {
             public int item;      // its index in the manifest
-            public string make;   // "model": a Tripo model (model: its .mesh, Tools/uploads/glb_to_mesh.py); "sleeve": a thin
+            public string make;   // "model": a Tripo model (model: its .mesh, Tools/uploads/glb_to_mesh.py); "points": a splat's
+                                  // points (model: its .points, Tools/uploads/ply_to_points.py); "sleeve": a thin
                                   // square board, the picture on its front (a record's sleeve); "stones": each piece of the
                                   // picture raised into a rounded stone, lying as they lay when photographed from above
             public string model;
@@ -218,19 +219,24 @@ namespace AntGarden
         void Add(string dir, Manifest manifest, Item item, Entry e, List<Vector2> track, LabNest lab, RuntimeRefs refs, Transform holder)
         {
             Texture2D picture = Picture(Path.Combine(dir, item.cutout));
-            Shape shape = e.make == "model" ? Model(Path.Combine(dir, e.model))
+            // ("points": already points, a splat's, Tools/uploads/ply_to_points.py; 11-27, a teammate's, tried before the show)
+            Cloud cloud = e.make == "points" ? Points(Path.Combine(dir, e.model)) : null;
+            Shape shape = cloud != null ? null
+                : e.make == "model" ? Model(Path.Combine(dir, e.model))
                 : e.make == "sleeve" ? Sleeve(picture)
                 : Stones(picture, e.thick > 0f ? e.thick : 0.45f, e.stand);
-            if (shape == null || shape.tris.Count == 0) throw new System.Exception("nothing to make it of");
+            if (cloud == null && (shape == null || shape.tris.Count == 0)) throw new System.Exception("nothing to make it of");
             // at height 1, its foot at the origin (as a plant's points are)
+            List<Vector3> shapePos = cloud != null ? cloud.pos : shape.pos;
             Vector3 lo = Vector3.positiveInfinity, hi = Vector3.negativeInfinity;
-            foreach (Vector3 p in shape.pos) { lo = Vector3.Min(lo, p); hi = Vector3.Max(hi, p); }
+            foreach (Vector3 p in shapePos) { lo = Vector3.Min(lo, p); hi = Vector3.Max(hi, p); }
             float height = Mathf.Max(1e-5f, hi.y - lo.y);
             var foot = new Vector3((lo.x + hi.x) * 0.5f, lo.y, (lo.z + hi.z) * 0.5f);
-            for (int i = 0; i < shape.pos.Count; i++) shape.pos[i] = (shape.pos[i] - foot) / height;
+            for (int i = 0; i < shapePos.Count; i++) shapePos[i] = (shapePos[i] - foot) / height;
             Vector3 size = (hi - lo) / height;
             var plant = new PlantRef { name = "upload_" + item.index, size = size, footprintRadius = 0.5f * Mathf.Max(size.x, size.z) };
-            Sample(shape, PointCount, 7919 * item.index, plant);
+            if (cloud != null) Give(cloud, height, plant);
+            else Sample(shape, PointCount, 7919 * item.index, plant);
             Lift(plant, e.light > 0f ? e.light : 0.68f, Mathf.Max(0f, e.glow), 104729 * item.index);   // (0.62 a little dark still, 11-03)
 
             // beside the way, facing it
@@ -265,7 +271,7 @@ namespace AntGarden
             go.transform.SetParent(holder, false);
             go.transform.SetPositionAndRotation(new Vector3(foot2.x, y, foot2.y), Quaternion.Euler(0f, yaw, 0f) * Quaternion.Euler(-e.lean, 0f, 0f));
             go.transform.localScale = Vector3.one * scale;
-            Show(go, shape, refs);
+            if (shape != null) Show(go, shape, refs);   // (points have no surface to show with the particle look off)
             plant.prefab = go;
             world.plantInstances.Add(new PlantInstance { plant = plant, t = go.transform, hue = 0, sat = 1, glow = Glow, scan = new Color(1f, 0.93f, 0.8f), relic = true, exhibit = true });
             world.placements.Add(new Placement { plant = plant.name, region = region, x = c.x, z = c.y, height = scale });
@@ -453,6 +459,51 @@ namespace AntGarden
         static Shape Pixels(Texture2D tex) => new Shape { tex = tex, px = tex.GetPixels32(), w = tex.width, h = tex.height };
 
         /// <summary>A model made by Tools/uploads/glb_to_mesh.py: its .mesh and its _tex picture.</summary>
+        /// <summary>A thing that comes as points already (a splat's centres, Tools/uploads/ply_to_points.py): their positions,
+        /// normals, densities, colours, and the surface's area in the same units.</summary>
+        class Cloud
+        {
+            public readonly List<Vector3> pos = new List<Vector3>();
+            public Vector3[] nrm;
+            public float[] dens;
+            public Color32[] col;
+            public float area;
+        }
+
+        /// <summary>A .points file ("AGP1": count, area, per point position, normal and density, then per point its colour).</summary>
+        static Cloud Points(string path)
+        {
+            byte[] raw = File.ReadAllBytes(path);
+            if (raw.Length < 12 || raw[0] != 'A' || raw[1] != 'G' || raw[2] != 'P' || raw[3] != '1') throw new System.Exception("not points (AGP1): " + Path.GetFileName(path));
+            int n = System.BitConverter.ToInt32(raw, 4);
+            if (n <= 0 || raw.Length < 12 + n * 32) throw new System.Exception("points cut short: " + Path.GetFileName(path));
+            var c = new Cloud { area = System.BitConverter.ToSingle(raw, 8), nrm = new Vector3[n], dens = new float[n], col = new Color32[n] };
+            var f = new float[n * 7];
+            System.Buffer.BlockCopy(raw, 12, f, 0, n * 28);
+            int at = 12 + n * 28;
+            for (int i = 0; i < n; i++)
+            {
+                c.pos.Add(new Vector3(f[7 * i], f[7 * i + 1], f[7 * i + 2]));
+                c.nrm[i] = new Vector3(f[7 * i + 3], f[7 * i + 4], f[7 * i + 5]);
+                c.dens[i] = f[7 * i + 6];
+                c.col[i] = new Color32(raw[at + 4 * i], raw[at + 4 * i + 1], raw[at + 4 * i + 2], 0);
+            }
+            return c;
+        }
+
+        /// <summary>Its points to its PlantRef as Sample gives a model's (positions already at height 1).</summary>
+        static void Give(Cloud c, float height, PlantRef into)
+        {
+            int n = c.pos.Count;
+            var nrms = new uint[n];
+            for (int i = 0; i < n; i++) nrms[i] = ThingPen.EncodeNormal(c.nrm[i].sqrMagnitude > 1e-12f ? c.nrm[i].normalized : Vector3.up);
+            into.points = c.pos.ToArray();
+            into.pointColors = c.col;
+            into.pointNormals = nrms;
+            into.pointDensity = c.dens;
+            into.pointArea = c.area / (height * height);
+        }
+
         static Shape Model(string path)
         {
             byte[] raw = File.ReadAllBytes(path);

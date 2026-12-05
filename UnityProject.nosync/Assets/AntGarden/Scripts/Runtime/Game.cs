@@ -24,6 +24,7 @@ namespace AntGarden
         LabNest lab;
         public LabNest LabNest => lab;
         Uploads uploads;        // what visitors left beside a particle nest's way (-uploads)
+        internal Uploads Visitors => uploads;   // (films: PlayFilm reads them as E does)
         int nearUpload = -1;
         Transform worldRoot;
         public static string QualityName;
@@ -132,6 +133,10 @@ namespace AntGarden
             if (Arg("-proclegs") != null) cfg.ant.proceduralLegs = Arg("-proclegs") != "0";
             if (Arg("-giveway") != null) NpcAnt.GiveWayOn = Arg("-giveway") != "0";   // test: NPCs that do not give way
             Loc.Init(Arg("-lang"));
+            idleLang = Arg("-idlelang");   // the exhibition: back to this language when no one plays (IdleLanguage)
+            if (float.TryParse(Arg("-idlesecs"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float secs) && secs > 0) idleLangSecs = secs;
+            lastActive = Time.unscaledTime;
+            lastMouse = Input.mousePosition;
             // frames are paced by the game, never by the display: a sleeping or covered screen cannot stall
             // the loop, and a 120 Hz laptop screen does not drive the GPU flat out (which overheated a
             // MacBook on battery within minutes)
@@ -149,6 +154,11 @@ namespace AntGarden
             else if (Arg("-screen-fullscreen") == "1" && Arg("-screen-width") == null && !windowChecked)
             {
                 Resolution r = Screen.currentResolution;
+#if UNITY_STANDALONE_WIN
+                // on Windows, already full screen at launch, currentResolution is the size Unity saved in the registry last
+                // time (1280x720 after a windowed run, or a 1032x1104 preview: off-centre), not the display's (12-03, real PC)
+                if (Display.main.systemWidth > 0 && Display.main.systemHeight > 0) { r.width = Display.main.systemWidth; r.height = Display.main.systemHeight; }
+#endif
                 Screen.SetResolution(r.width, r.height, FullScreenMode.FullScreenWindow);
             }
             windowChecked = true;
@@ -161,7 +171,7 @@ namespace AntGarden
             QualitySettings.globalTextureMipmapLimit = Preset.textureLimit;
             Debug.Log($"[AntGarden] start: world={Selection} quality={Preset.name}");
             StartCoroutine(Build());
-            string capture = Arg("-capture") ?? Arg("-demo") ?? Arg("-photos") ?? Arg("-animcheck") ?? Arg("-lookcheck") ?? Arg("-npccheck") ?? Arg("-camcheck") ?? Arg("-sceneshots") ?? Arg("-legcheck") ?? Arg("-padcheck") ?? Arg("-trailfilm") ?? Arg("-interactshots") ?? Arg("-stuttercheck") ?? Arg("-honeycombcheck") ?? Arg("-wordscheck") ?? Arg("-mapcheck") ?? Arg("-turntablefilm") ?? Arg("-nestpointsfilm");
+            string capture = Arg("-capture") ?? Arg("-demo") ?? Arg("-photos") ?? Arg("-animcheck") ?? Arg("-lookcheck") ?? Arg("-npccheck") ?? Arg("-camcheck") ?? Arg("-sceneshots") ?? Arg("-legcheck") ?? Arg("-padcheck") ?? Arg("-trailfilm") ?? Arg("-interactshots") ?? Arg("-stuttercheck") ?? Arg("-honeycombcheck") ?? Arg("-wordscheck") ?? Arg("-mapcheck") ?? Arg("-turntablefilm") ?? Arg("-nestpointsfilm") ?? Arg("-heroshots") ?? Arg("-playfilm");
             if (!string.IsNullOrEmpty(capture)) StartCoroutine(Watchdog(capture));
         }
 
@@ -584,6 +594,7 @@ namespace AntGarden
             if (Arg("-controls") != null) hud.SetControlsVisible(true);   // showing the game to people: the pad's controls top left
             if (Tutorial.Wanted()) gameObject.AddComponent<Tutorial>().Init(this);   // the first minutes with the pad, once a session (Tutorial)
             hud.HideLoading();
+            if (CameraRig.FirstPerson || Arg("-eyes") != null) ApplyView(true);   // (first person kept from the nest before; -eyes: from the start)
             Ready = true;
             Debug.Log($"[AntGarden] ready: {world.label}");
             string capture = Arg("-capture");
@@ -637,6 +648,12 @@ namespace AntGarden
             // the presentation video's story shots (StoryFilm, 11-04; film only): -storyfilm <dir> -storyplan crane,walk,...
             string storyDir = Arg("-storyfilm");
             if (!string.IsNullOrEmpty(storyDir)) StartCoroutine(StoryFilm.Run(this, storyDir));
+            // the portfolio's hero stills (HeroShots, 11-06; capture only): -heroshots <dir> [-heroposes <poses.json>]
+            string heroDir = Arg("-heroshots");
+            if (!string.IsNullOrEmpty(heroDir)) StartCoroutine(HeroShots.Run(this, heroDir));
+            // the exhibition video's recordings of the game as played (PlayFilm, 11-19; film only): -playfilm <dir> -playplan <plan.json>
+            string playDir = Arg("-playfilm");
+            if (!string.IsNullOrEmpty(playDir)) StartCoroutine(PlayFilm.Run(this, playDir));
         }
 
         static string[] SelectionIds(string spec) => spec.StartsWith("stitch:") ? spec.Split(':')[2].Split(',') : new[] { spec };
@@ -874,7 +891,7 @@ namespace AntGarden
                 guide?.VineSplats(particleLook.extraSolids, particleLook.bodyPalette, particleLook.glowPalette);
                 // its gates as points too (Gates.ArchSplats), in its own light
                 foreach (Gate g in gates)
-                    if (g.world != null) Gates.ArchSplats(g, cfg.gates.tube, NestTheme.Current.threadHalo.linear * 0.75f, particleLook.extraSolids, gates.IndexOf(g) * 7919 + 13);
+                    if (g.world != null) Gates.ArchSplats(g, cfg.gates.tube, NestTheme.Current.archColour.a > 0f ? NestTheme.Current.archColour.linear : NestTheme.Current.threadHalo.linear * 0.75f, particleLook.extraSolids, gates.IndexOf(g) * 7919 + 13);   // (a nest's own arch colour: NestTheme.archColour)
                 gameObject.AddComponent<SolidThings>().Init(world, particleLook, refs.particleSolid, player.transform, lab);
                 gameObject.AddComponent<WalkLight>().Init(player.transform);   // what the ant walks past lights up
                 // a light inside every glass bulb, through its broken shell; motes circling the finely made plants
@@ -1334,13 +1351,31 @@ namespace AntGarden
 
         float heartbeat;
         static bool windowChecked;  // only on the first load: later scene reloads keep the player's choice
+        string idleLang;            // "-idlelang en": the language a new visitor meets (null: off)
+        float idleLangSecs = 90f;   // "-idlesecs": how long no key, mouse or pad counts as the visitor gone
+        float lastActive;
+        Vector3 lastMouse;
+
+        /// <summary>The exhibition (12-03, Windows): after idleLangSecs with no key, mouse or pad, the UI goes back to
+        /// "-idlelang", so each visitor meets it first and may switch with X (or L). Off unless asked for.</summary>
+        void IdleLanguage()
+        {
+            float now = Time.unscaledTime;
+            if (Input.anyKey || Input.mousePosition != lastMouse || Pad.Active) lastActive = now;
+            lastMouse = Input.mousePosition;
+            if (now - lastActive > idleLangSecs && Loc.En != (idleLang == "en"))
+            {
+                ToggleLanguage();
+                Debug.Log($"[AntGarden] idle {idleLangSecs:F0}s: language back to {idleLang}");
+            }
+        }
 
         /// <summary>Another app in front and the game out of sight: drop to a low frame rate (recording and capture runs
         /// excepted). Still on screen beside the app in front, it keeps its full rate, the pad playing there too (11-04:
         /// the user typed in another window and watched the game run at 15 fps); Update looks again once a second.</summary>
         void OnApplicationFocus(bool focused)
         {
-            if (cfg == null || Arg("-capture") != null || Arg("-demo") != null || Arg("-photos") != null || Arg("-animcheck") != null || Arg("-lookcheck") != null || Arg("-npccheck") != null || Arg("-camcheck") != null || Arg("-sceneshots") != null || Arg("-legcheck") != null || Arg("-padcheck") != null || Arg("-trailfilm") != null || Arg("-interactshots") != null || Arg("-stuttercheck") != null || Arg("-honeycombcheck") != null || Arg("-wordscheck") != null || Arg("-mapcheck") != null || Arg("-turntablefilm") != null || Arg("-nestpointsfilm") != null) return;
+            if (cfg == null || Arg("-capture") != null || Arg("-demo") != null || Arg("-photos") != null || Arg("-animcheck") != null || Arg("-lookcheck") != null || Arg("-npccheck") != null || Arg("-camcheck") != null || Arg("-sceneshots") != null || Arg("-legcheck") != null || Arg("-padcheck") != null || Arg("-trailfilm") != null || Arg("-interactshots") != null || Arg("-stuttercheck") != null || Arg("-honeycombcheck") != null || Arg("-wordscheck") != null || Arg("-mapcheck") != null || Arg("-turntablefilm") != null || Arg("-nestpointsfilm") != null || Arg("-heroshots") != null || Arg("-playfilm") != null) return;
             Application.targetFrameRate = focused || WindowOnScreen() ? cfg.display.targetFps : cfg.display.backgroundFps;
         }
 
@@ -1395,6 +1430,7 @@ namespace AntGarden
             bool mapOpen = bigmap.IsOpen;
 
             Pad.Tick();
+            if (idleLang != null) IdleLanguage();
             if (!demo)
             {
                 // keyboard, or the pad: Y map, B back (or the antennae), ☰ help, A = E
@@ -1406,6 +1442,7 @@ namespace AntGarden
                 if (Input.GetKeyDown(KeyCode.Tab) && !mapOpen) CycleQuality();   // (on the map Tab changes its step: HoneyMapScreen)
                 if (Input.GetKeyDown(KeyCode.F) || Input.GetKeyDown(KeyCode.F11)) ToggleFullScreen();
                 if (Input.GetKeyDown(KeyCode.L) || Pad.Language) ToggleLanguage();   // or X on the pad (as on the headset)
+                if ((Input.GetKeyDown(KeyCode.V) || Pad.Eyes) && !mapOpen) ApplyView(!CameraRig.FirstPerson);   // first / third person (12-05)
                 if (Input.GetKeyDown(KeyCode.P) && particleLook != null)
                 {
                     particleLook.SetOn(!particleLook.On);
@@ -1612,6 +1649,16 @@ namespace AntGarden
 
         /// <summary>The glowing ring under the player (hidden for clean photos).</summary>
         public void SetRingVisible(bool on) => ring.gameObject.SetActive(on);
+
+        /// <summary>V, or the right stick pressed in (12-05, the user: as the headset's Y): first person, through the ant's own
+        /// eyes, its body and the ring round its feet hidden; or third person, behind it again.</summary>
+        public void ApplyView(bool eyes)
+        {
+            rig.SetFirstPerson(eyes, player.heading);
+            player.SetVisible(!eyes);
+            if (ring != null) SetRingVisible(!eyes);
+            Debug.Log($"[AntGarden] view: {(eyes ? "first person" : "third person")}");
+        }
 
         /// <summary>Show a story slot's panel.</summary>
         public void OpenSlot(StorySlot slot)

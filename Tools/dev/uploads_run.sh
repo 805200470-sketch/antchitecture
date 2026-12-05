@@ -6,7 +6,7 @@
 # for another size; ANTGARDEN_APP for a copy of the app. (one at a time on this machine, across sessions: with_lock.sh)
 if [[ -z "$ANTGARDEN_LOCK_HELD" ]]; then exec zsh "${0:A:h}/with_lock.sh" "zsh ${(q)${0:A}} ${(j: :)${(q)@}}"; fi
 O="$1"; shift; mkdir -p "$O/out"
-APP="${ANTGARDEN_APP:-${0:A:h}/../../05_Builds.nosync/AntGarden_Mac/AntGarden.app}"
+APP="${ANTGARDEN_APP:-${0:A:h}/../../05_Builds.nosync/antchitecture_Mac/antchitecture.app}"
 UP="${ANTGARDEN_UPLOADS:-${0:A:h:h:h}/08_Uploads.nosync}"
 S="${ANTGARDEN_SCREEN:-1920x1080}"
 perl -e 'alarm 900; exec @ARGV' open -n -W "$APP" --args "$@" -mute -quality high -lang zh -uploads "$UP" -uploadshots "$O/out" \

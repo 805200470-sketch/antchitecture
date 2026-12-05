@@ -87,6 +87,23 @@ namespace AntGarden
         /// <summary>A palette colour as one thing has it: brightness k, warmth w (red up and blue down by w).</summary>
         internal static Color Tint(Color c, float k, float w) => new Color(c.r * k * (1f + w), c.g * k, c.b * k * (1f - w), 1f);
 
+        /// <summary>(11-13, hub) A living floor thing's colour kept in its nest's own hue band, as its plants' are
+        /// (NestTheme.ownBand, ParticleLook.Fold): a hue outside the band turned to its nearer edge, as vivid as the nest
+        /// keeps its plants (ownBandKeepsSat) or half as vivid. The moss cushions' greens and the lichens' mint and grey-blue
+        /// were the same in every nest, off the warm nests' palettes (the amber nest, k26). A nest with no band (the blue
+        /// forest) or with coverInBand off keeps them as they were. Plain arithmetic: the worker thread runs it.</summary>
+        internal static Color InBand(Color c)
+        {
+            NestTheme th = NestTheme.Current;
+            if (th == null || !th.coverInBand || th.ownBand.y <= 0f) return c;
+            Color.RGBToHSV(c, out float h, out float s, out float v);
+            float d = Mathf.DeltaAngle(th.ownBand.x, h * 360f);
+            if (Mathf.Abs(d) <= th.ownBand.y || s < 0.08f) return c;
+            Color o = Color.HSVToRGB(Mathf.Repeat((th.ownBand.x + Mathf.Sign(d) * th.ownBand.y) / 360f, 1f), th.ownBandKeepsSat ? s : s * 0.5f, v, true);
+            o.a = c.a;
+            return o;
+        }
+
         /// <summary>Two unit vectors at right angles to unit d and to each other.</summary>
         internal static void Perp(Vector3 d, out Vector3 u, out Vector3 v)
         {
@@ -170,7 +187,7 @@ namespace AntGarden
             var s = new Spot(pen, p, n, ta, tb);
             bool dark = NestTheme.Current != null && NestTheme.Current.darkCushions;
             float k = s.U(0.9f, 1.1f), w = s.U(-0.06f, 0.06f);
-            Color deep = Tint(new Color(0.06f, 0.16f, 0.05f), k, w), tip = Tint(new Color(0.25f, 0.42f, 0.08f), k, w);
+            Color deep = InBand(Tint(new Color(0.06f, 0.16f, 0.05f), k, w)), tip = InBand(Tint(new Color(0.25f, 0.42f, 0.08f), k, w));
             Color seta = Tint(new Color(0.3f, 0.12f, 0.06f), k, w), capsule = Tint(new Color(0.35f, 0.25f, 0.1f), k, w);
             float rm = size * 0.5f, h = size * s.U(0.31f, 0.39f);
             float a1 = s.U(0.05f, 0.11f), a2 = s.U(0.03f, 0.07f), a3 = s.U(0.02f, 0.05f);
@@ -715,7 +732,7 @@ namespace AntGarden
         {
             var s = new Spot(pen, p, n, ta, tb);
             float kind = s.R(), k = s.U(0.9f, 1.1f);
-            Color body = Tint(kind < 0.4f ? new Color(0.32f, 0.45f, 0.4f) : kind < 0.7f ? new Color(0.45f, 0.36f, 0.1f) : new Color(0.28f, 0.32f, 0.4f), k, s.U(-0.04f, 0.04f));
+            Color body = InBand(Tint(kind < 0.4f ? new Color(0.32f, 0.45f, 0.4f) : kind < 0.7f ? new Color(0.45f, 0.36f, 0.1f) : new Color(0.28f, 0.32f, 0.4f), k, s.U(-0.04f, 0.04f)));
             Color fruit = Tint(new Color(0.25f, 0.12f, 0.06f), k, 0f);
             int extra = s.R() < 0.4f ? 1 + (int)(s.R() * 2f) : 0;
             float main = size * 0.5f, at = s.R() * Tau;

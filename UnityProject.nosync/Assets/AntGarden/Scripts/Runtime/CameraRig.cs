@@ -40,6 +40,14 @@ namespace AntGarden
         public float lifted, slideBy, clamped; // checks only: how far the ground lifted the camera, the walls moved the boom's end, the floor stopped it
         /// <summary>The steady camera inside a plant or a thing (0..1): the splats round its lens clear further (ParticleSolid _LensClear).</summary>
         public float lensClear;
+        /// <summary>
+        /// First person (12-05, the user: as the headset has): the view from the ant's own eyes, its body hidden (Game.ApplyView).
+        /// The drag or the right stick turns the head; the ant crawls where it looks. V, or the right stick pressed in, switches
+        /// back. Kept for the run, so the next nest opens the same way.
+        /// </summary>
+        public static bool FirstPerson;
+        float eyeY;
+        bool eyePlaced;
         float smoothYVel, lift, liftVel, boomVel, slideOn = 1, lensVel, lastYaw, yawVel;
         Vector2 lookEased, lookVel;
         readonly System.Collections.Generic.List<Circle> around = new System.Collections.Generic.List<Circle>(128);
@@ -69,6 +77,17 @@ namespace AntGarden
         {
             yaw = heading + Mathf.PI;
             placed = false;
+            eyePlaced = false;
+        }
+
+        /// <summary>Into or out of first person: looking where the ant faces, a little down; or behind it again.</summary>
+        public void SetFirstPerson(bool on, float heading)
+        {
+            FirstPerson = on;
+            SnapBehind(heading);
+            pitch = on ? 0.12f : cfg.pitch;
+            cam.nearClipPlane = on ? 0.02f : 0.05f;
+            if (!on) cam.fieldOfView = baseFov;
         }
 
         /// <summary>Checks only: turn the camera as if the player had just dragged it round and let go.</summary>
@@ -92,13 +111,15 @@ namespace AntGarden
                 look = lookEased;
             }
             padTurning = look.sqrMagnitude > 0;
+            // (first person: pitch is how far the eyes look down, and they may look further up, at the canopy)
+            float minPitch = FirstPerson ? -1.1f : cfg.minPitch, maxPitch = FirstPerson ? 1.0f : cfg.maxPitch;
             if (padTurning)
             {
                 yaw += look.x * cfg.padTurnSpeed * dt;
-                pitch = Mathf.Clamp(pitch - look.y * cfg.padPitchSpeed * dt, cfg.minPitch, cfg.maxPitch);
+                pitch = Mathf.Clamp(pitch - look.y * cfg.padPitchSpeed * dt, minPitch, maxPitch);
                 lastDrag = time;
             }
-            float zoom = inputEnabled ? Pad.Zoom : 0;
+            float zoom = inputEnabled && !FirstPerson ? Pad.Zoom : 0;
             if (zoom != 0) distance = Mathf.Clamp(distance * Mathf.Exp(zoom * 0.8f * dt), cfg.minDistance, cfg.maxDistance);
             bool overUi = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
             if (inputEnabled && Input.GetMouseButtonDown(0) && !overUi)
@@ -113,11 +134,11 @@ namespace AntGarden
                 lastMouse = Input.mousePosition;
                 float k = cfg.mouseSensitivity * 1080f / Mathf.Max(400, Screen.height);
                 yaw += d.x * 0.0055f * k;
-                pitch = Mathf.Clamp(pitch - d.y * 0.004f * k, cfg.minPitch, cfg.maxPitch);
+                pitch = Mathf.Clamp(pitch - d.y * 0.004f * k, minPitch, maxPitch);
                 lastDrag = time;
             }
             float wheel = Input.mouseScrollDelta.y;
-            if (inputEnabled && Mathf.Abs(wheel) > 0.01f && !overUi)
+            if (inputEnabled && Mathf.Abs(wheel) > 0.01f && !overUi && !FirstPerson)
                 distance = Mathf.Clamp(distance * Mathf.Exp(-wheel * 0.12f), cfg.minDistance, cfg.maxDistance);
         }
 
@@ -129,6 +150,7 @@ namespace AntGarden
                 if (lensSet) { Shader.SetGlobalVector("_LensClear", Vector4.zero); lensSet = false; }
                 return;
             }
+            if (FirstPerson) { TickEye(dt, ant, inputEnabled); return; }
             if (classic) { TickClassic(dt, ant, inputEnabled); return; }
             if (steady) { TickSteady(dt, ant, inputEnabled); return; }
             time += dt;
@@ -230,6 +252,26 @@ namespace AntGarden
         /// Keep the boom's end on the canyon floor and out of tall props: push it back in, then out again to the
         /// boom's length along the wall, a few times; in a corner too tight for that it simply comes closer.
         /// </summary>
+        /// <summary>First person: the eyes over the ant, their height eased (a bump must not jolt the view, as PlayFilm's eye
+        /// and the headset's), turned by the drag or the right stick.</summary>
+        void TickEye(float dt, AntController ant, bool inputEnabled)
+        {
+            if (lensSet) { Shader.SetGlobalVector("_LensClear", Vector4.zero); lensSet = false; }
+            lensClear = 0;
+            time += dt;
+            HandleMouse(inputEnabled, dt);
+            sprint += ((ant.sprinting ? 1 : 0) - sprint) * (1 - Mathf.Exp(-(ant.sprinting ? 3 : 2) * dt));
+            cam.fieldOfView = cfg.eyeFov + cfg.sprintFovKick * sprint;
+            Vector3 p = ant.Position;
+            float y = p.y + cfg.eyeHeight;
+            eyeY = eyePlaced ? Mathf.Lerp(eyeY, y, 1f - Mathf.Exp(-10f * dt)) : y;
+            eyePlaced = true;
+            placed = false;   // (back in third person, the boom starts again from behind the ant)
+            // yaw is the third-person camera's: it looks along Basis().fwd, which is the way the eyes look now
+            cam.transform.SetPositionAndRotation(new Vector3(p.x, eyeY, p.z),
+                Quaternion.Euler(pitch * Mathf.Rad2Deg, (yaw + Mathf.PI) * Mathf.Rad2Deg, 0f));
+        }
+
         Vector2 Slide(Vector2 from, Vector2 p, float reach, bool props = true)
         {
             for (int it = 0; it < 4; it++)

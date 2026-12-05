@@ -1263,6 +1263,7 @@ namespace AntGarden
             block.SetFloat("_FlareCount", nf);
             block.SetVectorArray("_Flares", flarePos);
             block.SetVectorArray("_FlareInfo", flareInfo);
+            block.SetFloat("_FlareWhite", NestTheme.Current != null ? NestTheme.Current.flareWhite : 0f);   // (NestTheme.flareWhite)
             block.SetBuffer("_Solid", buffer);
             block.SetFloat("_Gain", gain);
             block.SetFloat("_GlowGain", 2f);
@@ -1326,6 +1327,7 @@ namespace AntGarden
                 shellBlock.SetFloat("_FlareCount", nf);
                 shellBlock.SetVectorArray("_Flares", flarePos);
                 shellBlock.SetVectorArray("_FlareInfo", flareInfo);
+                shellBlock.SetFloat("_FlareWhite", NestTheme.Current != null ? NestTheme.Current.flareWhite : 0f);
                 shellBlock.SetBuffer("_Solid", shellBuffers[shellFront]);
                 shellBlock.SetFloat("_Gain", gain);
                 shellBlock.SetFloat("_GlowGain", 2f);

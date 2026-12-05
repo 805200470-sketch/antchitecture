@@ -22,6 +22,9 @@ namespace AntGarden
         /// is touched counts (a demo hands the pad over: the tutorial's first words name its stick, not W A S D).</summary>
         public static bool LastUsed { get; private set; }
 
+        /// <summary>Films (PlayFilm): the prompts worded for the pad, as a player holding one sees them.</summary>
+        internal static void FilmWords() => LastUsed = true;
+
         static Gamepad G => Gamepad.current;
 
 #if UNITY_STANDALONE_OSX || UNITY_EDITOR_OSX
@@ -103,10 +106,23 @@ namespace AntGarden
         public static bool Help => G != null && G.startButton.wasPressedThisFrame;       // ☰ (menu)
         public static bool HelpHeld => G != null && G.startButton.isPressed;             // ☰ held (the tutorial: a second skips it)
         public static bool Language => G != null && G.buttonWest.wasPressedThisFrame;    // X: 中文 / English
+        public static bool Eyes => G != null && G.rightStickButton.wasPressedThisFrame; // the right stick pressed in: first / third person (12-05)
         public static bool Controls => G != null && G.selectButton.wasPressedThisFrame;  // ⧉ (View): the controls top left away / back (11-04)
 
         /// <summary>LB pulls the camera back, RB brings it closer (+1 / -1 while held).</summary>
         public static float Zoom => G == null ? 0 : (G.leftShoulder.isPressed ? 1 : 0) - (G.rightShoulder.isPressed ? 1 : 0);
+
+        /// <summary>Someone is using the pad this frame: a stick or the d-pad off centre, or a button or trigger held.</summary>
+        public static bool Active
+        {
+            get
+            {
+                Gamepad g = G;
+                return g != null && (Move != Vector2.zero || Look != Vector2.zero || g.buttonSouth.isPressed || g.buttonEast.isPressed
+                    || g.buttonNorth.isPressed || g.buttonWest.isPressed || g.startButton.isPressed || g.selectButton.isPressed
+                    || g.leftShoulder.isPressed || g.rightShoulder.isPressed || g.leftTrigger.ReadValue() > 0.35f || g.rightTrigger.ReadValue() > 0.35f);
+            }
+        }
 
         /// <summary>Once a frame: which device was used last, and the end of a rumble.</summary>
         public static void Tick()
