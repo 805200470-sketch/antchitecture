@@ -50,7 +50,7 @@ namespace AntGarden
             UiKit.Panel(help, UiKit.PanelBg);
             titleLabel = UiKit.Label(help, "Title", "", 22, UiKit.Ink, TextAnchor.UpperLeft);
             Pad(titleLabel.rectTransform, 18, 14);
-            titleLabel.text = Loc.T("<b>Ant Garden · 蚁穴峡谷</b>", "<b>Ant Garden · Nest Canyon</b>");
+            titleLabel.text = Loc.T("<b>antchitecture · 蚁穴峡谷</b>", "<b>antchitecture · Nest Canyon</b>");
             Close(help, () => SetHelpVisible(false));   // (11-04: shut with the mouse too)
 
             // the chapter's current goal, one quiet line top left (chapters only)
@@ -179,12 +179,12 @@ namespace AntGarden
             titleLabel.text = Loc.T("<b>antchitecture · 蚁穴峡谷</b>\n", "<b>antchitecture · Nest Canyon</b>\n") +
                 $"<size=16><color=#9bbcbc>{worldLabel}</color></size>\n\n<size=18>" +
                 Loc.T("WASD 爬行 · Shift 快爬 · 左键拖动转镜头 · 滚轮远近 · V 第一 / 第三人称\n" +
-                      "空格 触角动作（触角能碰亮发光植物）· E 打招呼 / 查看物件位\n" +
+                      "空格 触角动作（触角能碰亮发光植物）· E 打招呼 / 看访客物品\n" +
                       "M 地图与传送（点地图任意处即传送）\n" +
                       "Tab 切换画质 · F 全屏/窗口 · L English · H 隐藏说明 · C 操作面板\n" +
                       "<color=#9bbcbc>手柄：左摇杆 爬行 · 右摇杆 转镜头 · 按下右摇杆 第一 / 第三人称 · RT 快爬 · A 交互 · B 触角 / 返回 · Y 地图 · LB/RB 远近 · X English · ☰ 说明 · " + Loc.View(23) + " 操作面板</color>",
                       "WASD crawl · Shift run · drag to look · scroll to zoom · V first / third person\n" +
-                      "Space antenna touch (it lights up glowing plants) · E greet / open a story slot\n" +
+                      "Space antenna touch (it lights up glowing plants) · E greet / a visitor's thing\n" +
                       "M map & teleport (click anywhere on it)\n" +
                       "Tab quality · F full screen · L 中文 · H hide help · C controls\n" +
                       "<color=#9bbcbc>Pad: left stick crawl · right stick look · right stick in first / third person · RT run · A interact · B antennae / back · Y map · LB/RB zoom · X 中文 · ☰ help · " + Loc.View(23) + " controls</color>") + "</size>";

@@ -423,7 +423,7 @@ namespace AntGarden
                 Check("slot_switches_open", game.hud.SlotOpen && TextOf("SlotPanel/SlotText").Contains("故事物件位"), TextOf("SlotPanel/SlotText"));
                 yield return Still("英文_物件位_换回中文");
             }
-            else Check("slot_switches_open", false, "no story slot in this world");
+            else Check("no_empty_slots", Game.Arg("-emptyslots") == null, "no story slot without a visitor's thing (12-05)");
             Finish();
         }
 
