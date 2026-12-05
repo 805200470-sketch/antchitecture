@@ -23,6 +23,14 @@ namespace AntGarden
         public Material amber;          // translucent amber (the ancestor's shrine)
         public Material guideTrail;     // small glowing particles: the way through a ruin, the motes along the seams
         public Material terrainSeam;    // ground interleaving across a seam between honeycomb cells
+        public Material particleLook;   // the particle look: plants and ground drawn as glowing points (P)
+        public Material particleAnt;    // the particle nest's NPC ants: points skinned with their skeletons
+        public Material particleCarpet; // the particle nest: the dense floor of points round the ant, made on the GPU
+        public Material antOccluder;    // the particle nest's NPC ants: their meshes as a dark body under their points
+        public Material pheromone;      // the particle nest: arrows of light leading the ant
+        public Material particleSolid;  // the particle nest: the floor's things as opaque lit splats
+        public Material lightThread;    // the particle nest: the guiding threads of light
+        public Material microLife;      // the particle nest: the small life (springtails, mites, midges, seed fluff)
         public List<PlantRef> plants = new List<PlantRef>();
         public List<AntRef> ants = new List<AntRef>();
         public List<GroundSet> groundSets = new List<GroundSet>();
@@ -52,6 +60,134 @@ namespace AntGarden
         public Vector3 size = Vector3.one;     // normalized (height = 1)
         public float footprintRadius = 0.3f;   // at height 1
         public Vector3[] circles;              // (x, z, r) collision circles at height 1
+        // the particle look: points on the plant's surface (at height 1, in random order, so any first n are an
+        // even sample) and their colours from its texture; alpha 255 marks a point in the glowing part. Read on
+        // first use from Resources/AntGarden/Points/<name>.bytes (written by AssetBuilder)
+        [NonSerialized] public Vector3[] points;
+        [NonSerialized] public Color32[] pointColors;
+        [NonSerialized] public uint[] pointNormals;   // octahedral (ThingPen.EncodeNormal); null in older files
+        [NonSerialized] public float pointArea;       // the surface the points cover (model units²; 0: not known)
+        [NonSerialized] public float[] pointDensity;  // how much denser than an even spread each point lies (null: even)
+        [NonSerialized] public byte[] pointOpen;      // how open each point is, 0 (deep in a crevice) .. 255 (null: all open)
+        // its growth map (Tools/plants/growth_map.py; null: none): how far up the plant each point is along its surface
+        // from its foot (0..1 of the farthest), how far from the nearest growing tip (of its height), how much of a stem
+        [NonSerialized] public float[] pointGrowth, pointTip;
+        [NonSerialized] public byte[] pointStem;
+        [NonSerialized] public byte[] pointRidge;   // a crystal's: how much each point lies on a ridge or a point (null: none found)
+        [NonSerialized] bool pointsTried;
+
+        public bool LoadPoints()
+        {
+            if (pointsTried || points != null) return points != null && points.Length > 0;   // (or made at run time: Uploads)
+            pointsTried = true;
+            var asset = Resources.Load<TextAsset>("AntGarden/Points/" + name);
+            if (asset == null) return false;
+            int n;
+            using (var r = new System.IO.BinaryReader(new System.IO.MemoryStream(asset.bytes)))
+            {
+                int head = r.ReadInt32();
+                if (head == 0x34504741)
+                {
+                    // "AGP4": as AGP3, and per point how dense the spread is there and how open it is
+                    n = r.ReadInt32();
+                    pointArea = r.ReadSingle();
+                    var min = new Vector3(r.ReadSingle(), r.ReadSingle(), r.ReadSingle());
+                    var size = new Vector3(r.ReadSingle(), r.ReadSingle(), r.ReadSingle()) / 65535f;
+                    points = new Vector3[n];
+                    pointColors = new Color32[n];
+                    pointNormals = new uint[n];
+                    pointDensity = new float[n];
+                    pointOpen = new byte[n];
+                    var dens = new float[128];
+                    for (int q = 0; q < 128; q++) dens[q] = Mathf.Pow(2f, (q - 64) / 16f);
+                    for (int i = 0; i < n; i++)
+                    {
+                        points[i] = new Vector3(min.x + r.ReadUInt16() * size.x, min.y + r.ReadUInt16() * size.y, min.z + r.ReadUInt16() * size.z);
+                        pointNormals[i] = r.ReadUInt32();
+                        byte cr = r.ReadByte(), cg = r.ReadByte(), cb = r.ReadByte(), flags = r.ReadByte();
+                        pointColors[i] = new Color32(cr, cg, cb, (byte)((flags & 128) != 0 ? 255 : 0));
+                        pointDensity[i] = dens[flags & 127];
+                        pointOpen[i] = r.ReadByte();
+                    }
+                }
+                else if (head == 0x33504741)
+                {
+                    // "AGP3": 16-bit fractions of the bounds, normals, and the surface's area
+                    n = r.ReadInt32();
+                    pointArea = r.ReadSingle();
+                    var min = new Vector3(r.ReadSingle(), r.ReadSingle(), r.ReadSingle());
+                    var size = new Vector3(r.ReadSingle(), r.ReadSingle(), r.ReadSingle()) / 65535f;
+                    points = new Vector3[n];
+                    pointColors = new Color32[n];
+                    pointNormals = new uint[n];
+                    for (int i = 0; i < n; i++)
+                    {
+                        points[i] = new Vector3(min.x + r.ReadUInt16() * size.x, min.y + r.ReadUInt16() * size.y, min.z + r.ReadUInt16() * size.z);
+                        pointNormals[i] = r.ReadUInt32();
+                        pointColors[i] = new Color32(r.ReadByte(), r.ReadByte(), r.ReadByte(), r.ReadByte());
+                    }
+                }
+                else if (head == 0x32504741)
+                {
+                    // "AGP2": 16-bit fractions of the bounds
+                    n = r.ReadInt32();
+                    var min = new Vector3(r.ReadSingle(), r.ReadSingle(), r.ReadSingle());
+                    var size = new Vector3(r.ReadSingle(), r.ReadSingle(), r.ReadSingle()) / 65535f;
+                    points = new Vector3[n];
+                    pointColors = new Color32[n];
+                    for (int i = 0; i < n; i++)
+                    {
+                        points[i] = new Vector3(min.x + r.ReadUInt16() * size.x, min.y + r.ReadUInt16() * size.y, min.z + r.ReadUInt16() * size.z);
+                        pointColors[i] = new Color32(r.ReadByte(), r.ReadByte(), r.ReadByte(), r.ReadByte());
+                    }
+                }
+                else
+                {
+                    n = head;
+                    points = new Vector3[n];
+                    pointColors = new Color32[n];
+                    for (int i = 0; i < n; i++)
+                    {
+                        points[i] = new Vector3(r.ReadSingle(), r.ReadSingle(), r.ReadSingle());
+                        pointColors[i] = new Color32(r.ReadByte(), r.ReadByte(), r.ReadByte(), r.ReadByte());
+                    }
+                }
+            }
+            LoadGrowth(n, asset.bytes);
+            return n > 0;
+        }
+
+        /// <summary>Its growth map, from Resources/AntGarden/Points/<name>_growth.bytes ("AGG2": n, the points file's mark,
+        /// then per point g and t as 16-bit fractions, s a byte, a crystal's ridge a byte), if there is one made for these
+        /// points.</summary>
+        void LoadGrowth(int n, byte[] pointsFile)
+        {
+            var asset = Resources.Load<TextAsset>("AntGarden/Points/" + name + "_growth");
+            if (asset == null || n <= 0) return;
+            uint mark = 2166136261u;
+            for (int i = 0; i < pointsFile.Length; i += 997) mark = (mark ^ pointsFile[i]) * 16777619u;
+            using (var r = new System.IO.BinaryReader(new System.IO.MemoryStream(asset.bytes)))
+            {
+                if (r.ReadInt32() != 0x32474741 || r.ReadInt32() != n || r.ReadUInt32() != mark)
+                {
+                    Debug.LogWarning($"[AntGarden] {name}: its growth map was made for other points, left out (make it again: Tools/plants/growth_map.py)");
+                    return;
+                }
+                pointGrowth = new float[n];
+                pointTip = new float[n];
+                pointStem = new byte[n];
+                var ridge = new byte[n];
+                bool any = false;
+                for (int i = 0; i < n; i++)
+                {
+                    pointGrowth[i] = r.ReadUInt16() / 65535f;
+                    pointTip[i] = r.ReadUInt16() / 65535f;
+                    pointStem[i] = r.ReadByte();
+                    any |= (ridge[i] = r.ReadByte()) != 0;
+                }
+                pointRidge = any ? ridge : null;
+            }
+        }
     }
 
     /// <summary>An ant prefab (LODGroup + Animator) with its clips and gait measurements.</summary>

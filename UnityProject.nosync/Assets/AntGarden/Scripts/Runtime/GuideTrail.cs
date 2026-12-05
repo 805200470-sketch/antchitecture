@@ -322,12 +322,21 @@ namespace AntGarden
             if (glow.Count == 0) return null;
             var block = new MaterialPropertyBlock();
             // set here, not in the saved material, so a tweak needs no asset rebuild
-            block.SetFloat("_Gain", 1.4f * gain);
+            // (in the nests lifted above v15's exposure it kept less of the lift than the motes and dust round it, so it
+            // stays the brightest light along the floor without burning white: NestTheme.LightComp)
+            block.SetFloat("_Gain", 1.4f * gain * NestTheme.LightComp(0.5f));
+            // its motes floating over the way none of the lift: there they were white balls in the air, not the floor's
+            // light leading on (the user, 10-29: "白光…已经分不清楚引导的光线了")
+            block.SetFloat("_MoteGain", NestTheme.LightComp(0.5f));
             block.SetFloat("_Base", 0.42f);
             block.SetFloat("_Near", 0.28f);
             block.SetFloat("_Ahead", 0.45f);
             block.SetFloat("_AheadReach", 10f);
             block.SetFloat("_PlayerD", -1f);
+            block.SetFloat("_Pulse", 2f);     // living light running ahead of the ant, like a heartbeat
+            block.SetFloat("_PulseEvery", 2.6f);
+            block.SetFloat("_PulseSpeed", 5f);
+            block.SetFloat("_PulseReach", 16f);
             var mr = glow.Finish($"GuideTrail_r{region.index}", mat, parent, block);
             Debug.Log($"[AntGarden] guide trail r{region.index}: {route.tracks.Count} tracks, {counts[0]} specks, {counts[2]} drifting, {counts[1]} motes, {glow.Count} in all, {route.ways} ways in");
             return mr;
@@ -351,11 +360,18 @@ namespace AntGarden
             if ((p - route.goal).sqrMagnitude < (route.goalRadius + 1f) * (route.goalRadius + 1f)) return 0;
             float best = 9f, d = -1;   // within 3 units of a track
             foreach (var (pts, ds, _) in route.tracks)
-                for (int k = 0; k < pts.Count; k++)
+            {
+                if (pts.Count == 1 && (pts[0] - p).sqrMagnitude < best) { best = (pts[0] - p).sqrMagnitude; d = ds[0]; }
+                // the nearest point on each stretch, and the distance there (between its two ends'): it runs on as the ant
+                // walks instead of stepping from one track point to the next (they are about a unit apart)
+                for (int k = 0; k + 1 < pts.Count; k++)
                 {
-                    float q = (pts[k] - p).sqrMagnitude;
-                    if (q < best) { best = q; d = ds[k]; }
+                    Vector2 a = pts[k], ab = pts[k + 1] - a;
+                    float t = Mathf.Clamp01(Vector2.Dot(p - a, ab) / Mathf.Max(1e-6f, ab.sqrMagnitude));
+                    float q = (a + ab * t - p).sqrMagnitude;
+                    if (q < best) { best = q; d = Mathf.Lerp(ds[k], ds[k + 1], t); }
                 }
+            }
             return d;
         }
 

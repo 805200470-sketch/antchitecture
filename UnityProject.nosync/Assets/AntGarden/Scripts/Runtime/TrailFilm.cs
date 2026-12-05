@@ -26,31 +26,42 @@ namespace AntGarden
             game.hud.SetStatsVisible(false);
             yield return new WaitForSeconds(3f);   // shaders compile, the NPCs spread out
             var end = new WaitForEndOfFrame();
-            foreach (RuinScene ruin in game.Ruins)
+            var walks = new List<(string name, List<Vector2> track)>();
+            foreach (RuinScene ruin in game.Ruins) walks.Add((ruin.kind, ruin.TrailMainFull ?? ruin.TrailMain));
+            if (game.LabNest != null) walks.Add(("lab", game.LabNest.Track));
+            foreach (var (name, track) in walks)
             {
-                // from where the main track starts (across the seam, in the neighbouring nest)
-                List<Vector2> track = ruin.TrailMainFull ?? ruin.TrailMain;
+                // from where the main track starts (in a honeycomb across the seam, in the neighbouring nest)
                 if (track == null || track.Count < 4) continue;
-                string sub = Path.Combine(dir, ruin.kind);
+                string sub = Path.Combine(dir, name);
                 Directory.CreateDirectory(sub);
                 float length = 0;
                 for (int i = 1; i < track.Count; i++) length += (track[i] - track[i - 1]).magnitude;
                 // three stretches: coming in across the seam, halfway, and up to the heart
                 var parts = new[] { (from: 0.5f, seconds: 9f), (from: length * 0.45f, seconds: 5f), (from: Mathf.Max(0, length - 5.5f), seconds: 7f) };
                 int f = 0;
+                bool lab = name == "lab";
                 foreach (var (from, seconds) in parts)
                 {
                     int at = 0;
                     for (float acc = 0; at < track.Count - 1 && acc < from; at++) acc += (track[at + 1] - track[at]).magnitude;
                     at = Mathf.Min(at, track.Count - 2);
+                    if (lab) game.hud.SetFade(1f, true);
                     DemoMode.PlaceFacing(game, track[at], track[Mathf.Min(track.Count - 1, at + 3)]);
                     DemoMode.Shot(game, game.cfg.camera.distance, game.cfg.camera.pitch);
                     game.demoMove = Vector2.zero;
                     game.demoFast = false;
                     for (int i = 0; i < 20; i++) yield return null;   // the camera settles behind the ant
+                    if (lab) game.hud.SetFade(0f);   // the particle nest: each stretch fades in from black and out to it
                     int next = at;
                     for (int k = 0, n = Mathf.RoundToInt(seconds * DemoMode.Fps); k < n; k++, f++)
                     {
+                        if (lab)
+                        {
+                            if (k == n - 12) game.hud.SetFade(1f);
+                            // now and then the ant reaches out with its antennae, lighting the plants it passes
+                            if (k % 75 == 40) game.player.talkTimer = Mathf.Max(game.player.talkTimer, 0.9f);
+                        }
                         // crawl toward a point a little way ahead on the track (at its end: stop at the ring)
                         Vector2 pos = DemoMode.Pos(game);
                         while (next < track.Count - 1 && (track[next] - pos).sqrMagnitude < Lookahead * Lookahead) next++;
@@ -64,7 +75,7 @@ namespace AntGarden
                     }
                 }
                 game.demoMove = Vector2.zero;
-                Debug.Log($"[AntGarden] trail film {ruin.kind}: {f} frames, track {length:F0} units");
+                Debug.Log($"[AntGarden] trail film {name}: {f} frames, track {length:F0} units");
             }
             File.WriteAllText(Path.Combine(dir, "done.txt"), "ok\n");
             Application.Quit();

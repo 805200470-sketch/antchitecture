@@ -8,9 +8,9 @@ if [ "$3" != "skipbuild" ]; then
   grep -E "error CS|\[AntGarden\] Build|Exception" "$S/unity_build_last.log" | grep -v "TestRunner/Assertions" | head -15
 fi
 R="$S/run_$(date +%H%M%S)"; mkdir -p "$R/cap"; echo "$R" > "$S/last_run_dir.txt"
-ditto "$HOME/Desktop/AntGarden/05_Builds.nosync/AntGarden_Mac/AntGarden.app" "$R/AntGarden.app"
+ditto "$HOME/Desktop/AntGarden/05_Builds.nosync/antchitecture_Mac/antchitecture.app" "$R/antchitecture.app"
 # open activates the app (front window); -W waits until it quits
-perl -e 'alarm 240; exec @ARGV' open -n -W "$R/AntGarden.app" --args -world "$1" -quality "$2" $EXTRA -capture "$R/cap" -screen-width 1600 -screen-height 900 -screen-fullscreen 0 -logFile "$R/player.log"
+perl -e 'alarm 240; exec @ARGV' open -n -W "$R/antchitecture.app" --args -world "$1" -quality "$2" $EXTRA -capture "$R/cap" -screen-width 1600 -screen-height 900 -screen-fullscreen 0 -logFile "$R/player.log"
 echo "player exit $?"
 ls "$R/cap"
 cat "$R/cap/capture_report.json" 2>/dev/null

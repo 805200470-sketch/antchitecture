@@ -123,7 +123,7 @@ namespace AntGarden
             if (e != null) PlaceFacing(game, e.pts[e.pts.Count / 4], e.pts[e.pts.Count / 4 + 3]);
             Shot(game, 13f, 0.48f, true);
             game.hud.SetFade(0);
-            game.hud.SetCaption(Loc.T("<b>Ant Garden · 蚂蚁花园</b>\n<size=22>由真实蚁穴的路径生成的峡谷世界</size>", "<b>Ant Garden</b>\n<size=22>A canyon world grown from the tunnels of real ant nests</size>"));
+            game.hud.SetCaption(Loc.T("<b>antchitecture</b>\n<size=22>由真实蚁穴的路径生成的峡谷世界</size>", "<b>antchitecture</b>\n<size=22>A canyon world grown from the tunnels of real ant nests</size>"));
             yield return For(6f, k => game.rig.yaw += Time.deltaTime * 0.12f);
         }
 
@@ -335,7 +335,7 @@ namespace AntGarden
                 if (e != null) PlaceFacing(game, e.pts[e.pts.Count / 4], e.pts[e.pts.Count / 4 + 3]);
                 Shot(game, 13f, 0.48f, true);
             });
-            game.hud.SetCaption(Loc.T("<b>Ant Garden · 蚂蚁花园</b>\n<size=22>Unity 演示版 · 3 个相连的蚁穴 + 1 个独立的琥珀蚁穴</size>", "<b>Ant Garden</b>\n<size=22>Unity demo · three connected nests + one separate amber nest</size>"));
+            game.hud.SetCaption(Loc.T("<b>antchitecture</b>\n<size=22>Unity 演示版 · 3 个相连的蚁穴 + 1 个独立的琥珀蚁穴</size>", "<b>antchitecture</b>\n<size=22>Unity demo · three connected nests + one separate amber nest</size>"));
             yield return For(5f, k => game.rig.yaw += Time.deltaTime * 0.1f);
             game.hud.SetCaption("");
             game.hud.SetFade(1);

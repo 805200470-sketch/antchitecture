@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using UnityEditor;
+using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
 using UnityEngine;
 
@@ -15,14 +16,23 @@ namespace AntGarden.EditorTools
         static string BuildsRoot => Path.GetFullPath(Path.Combine(Application.dataPath, "../../05_Builds.nosync"));
 
         [MenuItem("AntGarden/Build/Windows (x64)")]
-        public static void BuildWindows() => Build(BuildTarget.StandaloneWindows64, "AntGarden_Windows", "AntGarden.exe");
+        public static void BuildWindows() => Build(BuildTarget.StandaloneWindows64, "antchitecture_Windows", "antchitecture.exe");
 
         [MenuItem("AntGarden/Build/macOS")]
-        public static void BuildMac() => Build(BuildTarget.StandaloneOSX, "AntGarden_Mac", "AntGarden.app");
+        public static void BuildMac() => Build(BuildTarget.StandaloneOSX, "antchitecture_Mac", "antchitecture.app");
 
         static void Build(BuildTarget target, string folder, string exe)
         {
             ProjectSetup.Run();
+            // the icon on its plate: the macOS grid's for the Mac, a fuller one for Windows (legible at 16 px)
+            Texture2D icon = ProjectSetup.Icon(target == BuildTarget.StandaloneOSX ? "icon_mac" : "icon_windows");
+            if (icon != null)
+            {
+                int n = PlayerSettings.GetIconSizes(NamedBuildTarget.Standalone, IconKind.Any).Length;
+                var icons = new Texture2D[n];
+                for (int i = 0; i < n; i++) icons[i] = icon;
+                PlayerSettings.SetIcons(NamedBuildTarget.Standalone, icons, IconKind.Any);
+            }
             string dir = Path.Combine(BuildsRoot, folder);
             Directory.CreateDirectory(dir);
             var options = new BuildPlayerOptions

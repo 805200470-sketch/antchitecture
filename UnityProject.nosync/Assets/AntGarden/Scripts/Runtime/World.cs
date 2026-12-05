@@ -46,6 +46,27 @@ namespace AntGarden
             return scratch;
         }
 
+        /// <summary>
+        /// Every circle that may come within reach of (x, z), each once, into the given list. Near gives only the point's
+        /// own cell: a circle listed only in the next cell over is missed until the point crosses into it (11-03: the
+        /// player's ant walked a quarter unit into a stem there, then was pushed out in one frame, the view with it).
+        /// </summary>
+        public List<Circle> Around(float x, float z, float reach, List<Circle> into)
+        {
+            into.Clear();
+            int i0 = Mathf.FloorToInt((x - reach) / cell), i1 = Mathf.FloorToInt((x + reach) / cell);
+            int j0 = Mathf.FloorToInt((z - reach) / cell), j1 = Mathf.FloorToInt((z + reach) / cell);
+            for (int j = j0; j <= j1; j++)
+            for (int i = i0; i <= i1; i++)
+            {
+                if (!cells.TryGetValue(Key(i, j), out var list)) continue;
+                foreach (var c in list)
+                    // (each once: from the first of its cells this query visits)
+                    if (Mathf.Max(i0, Mathf.FloorToInt((c.x - c.r) / cell)) == i && Mathf.Max(j0, Mathf.FloorToInt((c.z - c.r) / cell)) == j) into.Add(c);
+            }
+            return into;
+        }
+
         /// <summary>True when a disc of radius r at (x, z) overlaps any stored circle.</summary>
         public bool Overlaps(float x, float z, float r)
         {
@@ -116,6 +137,19 @@ namespace AntGarden
     /// which keeps the 3D canyon and the map in the same orientation as the source photo.
     /// On top of the core heights the world adds gentle relief, so even the canyon floor rolls.
     /// </summary>
+    /// <summary>One placed plant or prop and how it is coloured, for the particle look (ParticleLook).</summary>
+    public struct PlantInstance
+    {
+        public PlantRef plant;
+        public Transform t;
+        public float hue, sat;     // the region's hue rotation and saturation (as the Plant shader applies them)
+        public Color glow;         // the region's glow colour
+        public Color scan;         // the pale colour its points take in the particle look (the region's own)
+        public bool far;           // one of the huge trunks beyond the frame (the particle look gives it few points)
+        public bool relic;         // a thing, not a plant: the particle look keeps its own colours (no tint by kind)
+        public bool exhibit;       // a visitor's thing (Uploads): a relic drawn as clearly as it can be (ParticleLook)
+    }
+
     /// <summary>Where one plant was placed (bottom of a stack), for debug views and later lookups.</summary>
     public struct Placement
     {
@@ -129,6 +163,7 @@ namespace AntGarden
         public readonly List<Region> regions = new List<Region>();
         public readonly CircleGrid colliders = new CircleGrid();
         public readonly CircleGrid reserved = new CircleGrid();   // ground kept free of plants (ruin props)
+        public readonly List<PlantInstance> plantInstances = new List<PlantInstance>();   // for the particle look
         public readonly CircleGrid steps = new CircleGrid();      // low things ants walk over (h = height of the top)
         public float tunnelClimb = 3.2f;     // how far up the banks an ant may climb under a tunnel roof
         public readonly List<TunnelRoof> roofs = new List<TunnelRoof>();

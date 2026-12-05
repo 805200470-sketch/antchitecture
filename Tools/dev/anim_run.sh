@@ -12,8 +12,8 @@ if [ "$1" != "skipbuild" ]; then
   grep -E "error CS|\[AntGarden\] Build" "$S/unity_build_last.log" | head -3
 fi
 R="$S/anim_$(date +%H%M%S)"; mkdir -p "$R/frames"; echo "$R" > "$S/last_anim_dir.txt"
-ditto "$HOME/Desktop/AntGarden/05_Builds.nosync/AntGarden_Mac/AntGarden.app" "$R/AntGarden.app"
-perl -e 'alarm 600; exec @ARGV' open -n -W "$R/AntGarden.app" --args -world "stitch:cluster:path-001,path-002,path-003@blue|path-010@amber" -quality high -lang en -animcheck "$R/frames" -screen-width 1280 -screen-height 720 -screen-fullscreen 0 -logFile "$R/player.log"
+ditto "$HOME/Desktop/AntGarden/05_Builds.nosync/antchitecture_Mac/antchitecture.app" "$R/antchitecture.app"
+perl -e 'alarm 600; exec @ARGV' open -n -W "$R/antchitecture.app" --args -world "stitch:cluster:path-001,path-002,path-003@blue|path-010@amber" -quality high -lang en -animcheck "$R/frames" -screen-width 1280 -screen-height 720 -screen-fullscreen 0 -logFile "$R/player.log"
 echo "exit $? frames $(ls $R/frames | wc -l)"
 grep -E "Exception|NullReference" "$R/player.log" | head -5
 python3 - "$R" "$S" <<'PY'
